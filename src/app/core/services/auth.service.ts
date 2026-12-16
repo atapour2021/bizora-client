@@ -26,6 +26,18 @@ export class AuthService {
 
   readonly currentUser = signal<AuthUser | null>(this.loadStoredUser());
 
+  isAuthenticated(): boolean {
+    return Boolean(this.getAccessToken());
+  }
+
+  getAccessToken(): string | null {
+    return this.loadSession()?.accessToken ?? null;
+  }
+
+  getRefreshToken(): string | null {
+    return this.loadSession()?.refreshToken ?? null;
+  }
+
   login(identifier: string, password: string): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.api}/login`, { identifier, password })
@@ -43,18 +55,22 @@ export class AuthService {
       .pipe(tap((res) => this.saveSession(res)));
   }
 
+  refresh(): Observable<AuthResponse> {
+    const refreshToken = this.getRefreshToken() ?? '';
+    return this.http
+      .post<AuthResponse>(`${this.api}/refresh`, { refreshToken })
+      .pipe(tap((res) => this.saveSession(res)));
+  }
+
   logout(): void {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as { refreshToken?: string };
-        if (parsed.refreshToken) {
-          this.http.post(`${this.api}/logout`, { refreshToken: parsed.refreshToken }).subscribe();
-        }
-      } catch {
-        // Ignore
-      }
+    const refreshToken = this.getRefreshToken();
+    if (refreshToken) {
+      this.http.post(`${this.api}/logout`, { refreshToken }).subscribe();
     }
+    this.clearSession();
+  }
+
+  clearSession(): void {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     this.currentUser.set(null);
   }
@@ -64,13 +80,17 @@ export class AuthService {
     this.currentUser.set(res.user);
   }
 
-  private loadStoredUser(): AuthUser | null {
+  private loadSession(): AuthResponse | null {
     try {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
       if (!raw) return null;
-      return (JSON.parse(raw) as AuthResponse).user ?? null;
+      return JSON.parse(raw) as AuthResponse;
     } catch {
       return null;
     }
+  }
+
+  private loadStoredUser(): AuthUser | null {
+    return this.loadSession()?.user ?? null;
   }
 }

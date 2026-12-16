@@ -19,26 +19,41 @@
     </div>
   </div>
 
-  <div class="header-search">
-    <mat-icon class="search-icon">search</mat-icon>
-    <input
-      type="text"
-      class="search-input"
-      placeholder="جستجو در مشتریان، محصولات و صفحه‌ها..."
-      [ngModel]="searchQuery()"
-      (ngModelChange)="searchQuery.set($event)"
-      aria-label="جستجوی سراسری"
-    />
-    @if (searchQuery()) {
-      <button
-        mat-icon-button
-        type="button"
-        class="clear-search-btn"
-        (click)="clearSearch()"
-        aria-label="پاک کردن جستجو"
-      >
-        <mat-icon>close</mat-icon>
-      </button>
+  <div class="header-search-wrap">
+    <div class="header-search">
+      <mat-icon class="search-icon">search</mat-icon>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="جستجو در مشتریان، محصولات و سفارش‌ها..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        aria-label="جستجوی سراسری"
+      />
+      @if (searchQuery()) {
+        <button
+          mat-icon-button
+          type="button"
+          class="clear-search-btn"
+          (click)="clearSearch()"
+          aria-label="پاک کردن جستجو"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </div>
+    @if (searchResults().length > 0) {
+      <div class="search-dropdown">
+        @for (item of searchResults(); track item.label + item.sublabel) {
+          <button type="button" class="search-result-item" (click)="navigateToResult(item.route)">
+            <mat-icon>{{ item.icon }}</mat-icon>
+            <div>
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.sublabel }}</span>
+            </div>
+          </button>
+        }
+      </div>
     }
   </div>
 
@@ -73,7 +88,7 @@
       [matMenuTriggerFor]="profileMenu"
       aria-label="منوی کاربری"
     >
-      <span class="avatar-circle">س.م</span>
+      <span class="avatar-circle">{{ userInitials() }}</span>
     </button>
   </div>
 </header>
@@ -101,10 +116,10 @@
 
 <mat-menu #profileMenu="matMenu" class="bizora-menu" xPosition="before">
   <div class="profile-menu-header" (click)="$event.stopPropagation()">
-    <div class="avatar-circle large">س.م</div>
+    <div class="avatar-circle large">{{ userInitials() }}</div>
     <div class="profile-meta">
-      <strong>سارا محمدی</strong>
-      <span>sara@bizora.ai</span>
+      <strong>{{ userDisplayName() }}</strong>
+      <span>{{ userEmail() }}</span>
     </div>
   </div>
   <mat-divider></mat-divider>
@@ -117,7 +132,7 @@
     <span>داشبورد</span>
   </button>
   <mat-divider></mat-divider>
-  <button mat-menu-item routerLink="/login">
+  <button mat-menu-item (click)="onLogout()">
     <mat-icon>logout</mat-icon>
     <span>خروج</span>
   </button>

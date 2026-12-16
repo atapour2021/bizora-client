@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -12,6 +12,15 @@ import { ChartContainerComponent } from '../../shared/components/chart-container
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
+
+interface AnalyticsSummaryDto {
+  revenue: number;
+  netProfit: number;
+  profitMargin: number;
+  avgOrderValue: number;
+  categoryShare: Array<{ name: string; y: number }>;
+  topProducts: Array<{ name: string; salesCount: number }>;
+}
 
 @Component({
   selector: 'app-analytics-page',
@@ -53,10 +62,10 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     </div>
 
     <div class="kpi-row">
-      <app-kpi-card label="درآمد کل" [value]="3422000000 | toman" icon="payments" [changePercent]="18" />
-      <app-kpi-card label="سود خالص" [value]="589000000 | toman" icon="savings" [changePercent]="21.7" />
-      <app-kpi-card label="حاشیه سود" value="۱۷.۲٪" icon="percent" [changePercent]="2.4" />
-      <app-kpi-card label="میانگین ارزش سفارش" [value]="6480000 | toman" icon="shopping_bag" [changePercent]="5.1" />
+      <app-kpi-card label="درآمد کل" [value]="summary().revenue | toman" icon="payments" [changePercent]="18" />
+      <app-kpi-card label="سود خالص" [value]="summary().netProfit | toman" icon="savings" [changePercent]="21.7" />
+      <app-kpi-card label="حاشیه سود" [value]="summary().profitMargin + '٪'" icon="percent" [changePercent]="2.4" />
+      <app-kpi-card label="میانگین ارزش سفارش" [value]="summary().avgOrderValue | toman" icon="shopping_bag" [changePercent]="5.1" />
     </div>
 
     <div class="charts-grid">
@@ -75,11 +84,38 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; @media (max-width: 960px) { grid-template-columns: 1fr; } }
   `],
 })
-export class AnalyticsPage {
+export class AnalyticsPage implements OnInit {
   private readonly http = inject(HttpClient);
   readonly range = signal<'3m' | '6m' | '12m'>('6m');
   readonly aiQuestion = signal('');
   readonly aiAnswer = signal('');
+  readonly summary = signal<AnalyticsSummaryDto>({
+    revenue: 0,
+    netProfit: 0,
+    profitMargin: 18,
+    avgOrderValue: 0,
+    categoryShare: [],
+    topProducts: [],
+  });
+
+  constructor() {
+    effect(() => {
+      const r = this.range();
+      this.loadSummary(r);
+    });
+  }
+
+  ngOnInit(): void {
+    this.loadSummary(this.range());
+  }
+
+  private loadSummary(range: string): void {
+    this.http
+      .get<AnalyticsSummaryDto>(`${environment.apiUrl}/analytics/summary?range=${range}`)
+      .subscribe({
+        next: (res) => this.summary.set(res),
+      });
+  }
 
   readonly revenueChart = computed<Highcharts.Options>(() => ({
     chart: { type: 'areaspline' },
@@ -111,11 +147,13 @@ export class AnalyticsPage {
       name: 'سهم درآمد',
       type: 'pie',
       innerSize: '55%',
-      data: [
-        { name: 'لپ‌تاپ و کامپیوتر', y: 52 },
-        { name: 'لوازم جانبی', y: 28 },
-        { name: 'گجت پوشیدنی', y: 20 },
-      ],
+      data: this.summary().categoryShare.length > 0
+        ? this.summary().categoryShare
+        : [
+            { name: 'لپ‌تاپ و کامپیوتر', y: 52 },
+            { name: 'لوازم جانبی', y: 28 },
+            { name: 'گجت پوشیدنی', y: 20 },
+          ],
     }],
   }));
 
@@ -125,11 +163,14 @@ export class AnalyticsPage {
     series: [{ name: 'فروش (٪)', type: 'bar', color: '#5b4df7', data: [42, 31, 14, 8, 5] }],
   }));
 
-  readonly topProductsChart = computed<Highcharts.Options>(() => ({
-    chart: { type: 'column' },
-    xAxis: { categories: ['لپ‌تاپ Pro 15', 'هدفون بی‌سیم', 'ساعت هوشمند', 'کیبورد مکانیکال'] },
-    series: [{ name: 'تعداد فروش', type: 'column', color: '#7c6ff9', data: [48, 134, 89, 64] }],
-  }));
+  readonly topProductsChart = computed<Highcharts.Options>(() => {
+    const top = this.summary().topProducts;
+    return {
+      chart: { type: 'column' },
+      xAxis: { categories: top.length > 0 ? top.map((p) => p.name) : ['لپ‌تاپ Pro 15', 'هدفون بی‌سیم'] },
+      series: [{ name: 'تعداد فروش', type: 'column', color: '#7c6ff9', data: top.length > 0 ? top.map((p) => p.salesCount) : [48, 134] }],
+    };
+  });
 
   askAi(): void {
     const q = this.aiQuestion().trim();
