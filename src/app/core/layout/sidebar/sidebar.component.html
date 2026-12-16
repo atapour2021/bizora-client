@@ -1,0 +1,58 @@
+<aside class="sidebar" [class.collapsed]="isCollapsed" [class.drawer]="isDrawer()">
+  <div class="sidebar-brand">
+    <div class="brand-logo">
+      <mat-icon>auto_awesome</mat-icon>
+    </div>
+    @if (!isCollapsed) {
+      <div class="brand-text">
+        <span class="brand-name">بیزورا</span>
+        <span class="brand-subtitle">سیستم عامل هوشمند کسب‌وکار</span>
+      </div>
+    }
+  </div>
+
+  <nav class="sidebar-nav" aria-label="منوی اصلی">
+    @for (group of navGroups; track group.id; let isFirst = $first) {
+      @if (!isFirst) {
+        <div class="nav-divider"></div>
+      }
+      @if (!isCollapsed) {
+        <div class="nav-group-label">{{ group.label }}</div>
+      }
+      <ul class="nav-list">
+        @for (item of group.items; track item.id) {
+          <li>
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              (click)="onNavClick()"
+              [matTooltip]="isCollapsed ? item.label : ''"
+              matTooltipPosition="left"
+            >
+              <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+              @if (!isCollapsed) {
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.badge) {
+                  <span class="nav-badge">{{ item.badge }}</span>
+                }
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card" [class.compact]="isCollapsed">
+      <div class="user-avatar">س.م</div>
+      @if (!isCollapsed) {
+        <div class="user-info">
+          <span class="user-name">سارا محمدی</span>
+          <span class="user-role">مدیر فروشگاه دیجی‌آرتا</span>
+        </div>
+      }
+    </div>
+  </div>
+</aside>

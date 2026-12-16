@@ -1,0 +1,124 @@
+<header class="app-header">
+  <div class="header-start">
+    <button
+      mat-icon-button
+      type="button"
+      class="menu-toggle-btn"
+      (click)="onToggleSidebar()"
+      [matTooltip]="layoutService.isMobile() ? 'باز کردن منو' : 'تغییر وضعیت منو'"
+      aria-label="تغییر وضعیت منو"
+    >
+      <mat-icon>{{ layoutService.isMobile() ? 'menu' : 'dock_to_left' }}</mat-icon>
+    </button>
+
+    <div class="header-title-group">
+      <span class="header-page-title">{{ layoutService.pageTitle() }}</span>
+      <span class="header-breadcrumb">
+        {{ layoutService.breadcrumb().join(' / ') }}
+      </span>
+    </div>
+  </div>
+
+  <div class="header-search">
+    <mat-icon class="search-icon">search</mat-icon>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="جستجو در مشتریان، محصولات و صفحه‌ها..."
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+      aria-label="جستجوی سراسری"
+    />
+    @if (searchQuery()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="clear-search-btn"
+        (click)="clearSearch()"
+        aria-label="پاک کردن جستجو"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </div>
+
+  <div class="header-actions">
+    <button
+      mat-icon-button
+      type="button"
+      (click)="themeService.toggleTheme()"
+      [matTooltip]="themeService.isDark() ? 'حالت روشن' : 'حالت تاریک'"
+      aria-label="تغییر تم"
+    >
+      <mat-icon>{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      [matMenuTriggerFor]="notificationsMenu"
+      [matBadge]="unreadCount() > 0 ? unreadCount() : null"
+      matBadgeColor="warn"
+      matBadgeSize="small"
+      matTooltip="اعلان‌ها"
+      aria-label="اعلان‌ها"
+    >
+      <mat-icon>notifications</mat-icon>
+    </button>
+
+    <button
+      mat-button
+      type="button"
+      class="profile-trigger"
+      [matMenuTriggerFor]="profileMenu"
+      aria-label="منوی کاربری"
+    >
+      <span class="avatar-circle">س.م</span>
+    </button>
+  </div>
+</header>
+
+<mat-menu #notificationsMenu="matMenu" class="bizora-menu" xPosition="before">
+  <div class="menu-header" (click)="$event.stopPropagation()">
+    <span>اعلان‌ها</span>
+    @if (unreadCount() > 0) {
+      <button mat-button type="button" color="primary" (click)="markAllAsRead()">
+        خواندن همه
+      </button>
+    }
+  </div>
+  <mat-divider></mat-divider>
+  @for (item of notifications(); track item.id) {
+    <button mat-menu-item (click)="markAsRead(item.id)" [class.unread-item]="!item.read">
+      <mat-icon>{{ item.icon }}</mat-icon>
+      <div class="notification-text">
+        <span class="notification-title">{{ item.title }}</span>
+        <span class="notification-time">{{ item.time }}</span>
+      </div>
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #profileMenu="matMenu" class="bizora-menu" xPosition="before">
+  <div class="profile-menu-header" (click)="$event.stopPropagation()">
+    <div class="avatar-circle large">س.م</div>
+    <div class="profile-meta">
+      <strong>سارا محمدی</strong>
+      <span>sara@bizora.ai</span>
+    </div>
+  </div>
+  <mat-divider></mat-divider>
+  <button mat-menu-item routerLink="/settings">
+    <mat-icon>settings</mat-icon>
+    <span>تنظیمات حساب</span>
+  </button>
+  <button mat-menu-item routerLink="/dashboard">
+    <mat-icon>dashboard</mat-icon>
+    <span>داشبورد</span>
+  </button>
+  <mat-divider></mat-divider>
+  <button mat-menu-item>
+    <mat-icon>logout</mat-icon>
+    <span>خروج</span>
+  </button>
+</mat-menu>

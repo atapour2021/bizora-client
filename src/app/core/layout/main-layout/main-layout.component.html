@@ -1,0 +1,21 @@
+<ion-menu #mobileMenu menuId="bizora-mobile-menu" contentId="bizora-main-shell" side="start">
+  <app-sidebar [isDrawer]="true" (itemClicked)="closeMenu()" />
+</ion-menu>
+
+<div id="bizora-main-shell" class="app-shell">
+  @if (!layoutService.isMobile()) {
+    <app-sidebar />
+  }
+
+  <div class="main-column">
+    <app-header (mobileMenuClicked)="openMenu()" />
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+
+    @if (layoutService.isMobile()) {
+      <app-mobile-navigation (moreClicked)="openMenu()" />
+    }
+  </div>
+</div>

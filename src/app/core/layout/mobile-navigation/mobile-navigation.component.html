@@ -1,0 +1,17 @@
+<ion-tab-bar class="mobile-tab-bar">
+  @for (tab of tabs; track tab.id) {
+    <ion-tab-button
+      class="mobile-tab-btn"
+      [routerLink]="tab.route"
+      routerLinkActive="tab-selected"
+    >
+      <mat-icon>{{ tab.icon }}</mat-icon>
+      <ion-label>{{ tab.label }}</ion-label>
+    </ion-tab-button>
+  }
+
+  <ion-tab-button class="mobile-tab-btn" (click)="onMoreClick()">
+    <mat-icon>menu</mat-icon>
+    <ion-label>بیشتر</ion-label>
+  </ion-tab-button>
+</ion-tab-bar>

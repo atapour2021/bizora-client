@@ -1,0 +1,20 @@
+.mobile-tab-bar {
+  --background: var(--bizora-bg-surface);
+  --border: 1px solid var(--bizora-border-color);
+  height: 62px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mobile-tab-btn {
+  --color: var(--bizora-text-secondary);
+  --color-selected: var(--bizora-primary);
+  font-family: var(--font-family-base);
+  font-size: 0.7rem;
+
+  mat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    margin-bottom: 2px;
+  }
+}
