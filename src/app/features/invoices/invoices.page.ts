@@ -6,13 +6,23 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
 @Component({
   selector: 'app-invoices-page',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTableModule, PageHeaderComponent, StatusBadgeComponent, TomanPipe],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    ResponsiveDataViewComponent,
+    TomanPipe,
+  ],
   template: `
     <app-page-header title="فاکتورها" subtitle="مدیریت فاکتورهای صادر شده و وضعیت پرداخت" [breadcrumb]="['بیزورا', 'عملیات', 'فاکتورها']">
       <a mat-stroked-button routerLink="/quotations">پیش‌فاکتورها</a>
@@ -22,8 +32,33 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       </button>
     </app-page-header>
 
-    <div class="table-card">
-      <table mat-table [dataSource]="data.invoices()" class="full-width-table">
+    <app-responsive-data-view
+      [items]="data.invoices()"
+      emptyTitle="فاکتوری صادر نشده است"
+      emptyIcon="receipt_long"
+    >
+      <ng-template #mobileCard let-i>
+        <div class="bizora-mobile-card">
+          <div class="bmc-head">
+            <span class="bmc-title">{{ i.invoiceNumber }}</span>
+            <app-status-badge [status]="i.status" />
+          </div>
+          <div class="bmc-meta">
+            <span>{{ i.customerName }}</span>
+            <span>صدور: {{ i.issueDate }}</span>
+          </div>
+          <div class="bmc-foot">
+            <span class="bmc-amount">{{ i.amount | toman }}</span>
+            <div class="bmc-actions">
+              <button mat-icon-button (click)="printInvoice()" aria-label="چاپ">
+                <mat-icon>print</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <table desktopTable mat-table [dataSource]="data.invoices()" class="full-width-table">
         <ng-container matColumnDef="invoiceNumber">
           <th mat-header-cell *matHeaderCellDef>شماره فاکتور</th>
           <td mat-cell *matCellDef="let i">{{ i.invoiceNumber }}</td>
@@ -53,12 +88,8 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
-    </div>
+    </app-responsive-data-view>
   `,
-  styles: [`
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
-  `],
 })
 export class InvoicesPage {
   readonly data = inject(BizoraDataService);

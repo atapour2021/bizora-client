@@ -11,11 +11,10 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Product } from '../../core/models/business.model';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
-import { LayoutService } from '../../core/services/layout.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
@@ -34,7 +33,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     PageHeaderComponent,
     KpiCardComponent,
     StatusBadgeComponent,
-    EmptyStateComponent,
+    ResponsiveDataViewComponent,
     TomanPipe,
   ],
   template: `
@@ -74,86 +73,84 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       </mat-form-field>
     </div>
 
-    @if (filtered().length === 0) {
-      <app-empty-state title="محصولی یافت نشد" icon="inventory_2" />
-    } @else if (layoutService.isMobile()) {
-      <div class="mobile-cards">
-        @for (p of filtered(); track p.id) {
-          <div class="mobile-card">
-            <div class="mc-head">
-              <strong>{{ p.name }}</strong>
-              <app-status-badge [status]="data.getProductStockStatus(p)" />
-            </div>
-            <div class="mc-meta">{{ p.sku }} • {{ p.category }} • موجودی: {{ data.getProductTotalStock(p) }}</div>
-            <div class="mc-foot">
-              <span>{{ p.sellingPrice | toman }}</span>
-              <div>
-                <a mat-button color="primary" [routerLink]="['/products', p.id]">مشاهده</a>
-                <a mat-button [routerLink]="['/products', p.id, 'edit']">ویرایش</a>
-              </div>
+    <app-responsive-data-view
+      [items]="filtered()"
+      emptyTitle="محصولی یافت نشد"
+      emptyIcon="inventory_2"
+    >
+      <ng-template #mobileCard let-p>
+        <div class="bizora-mobile-card">
+          <div class="bmc-head">
+            <a class="bmc-title" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            <app-status-badge [status]="data.getProductStockStatus(p)" />
+          </div>
+          <div class="bmc-meta">
+            <span>کد: {{ p.sku }}</span>
+            <span>{{ p.category }}</span>
+            <span>موجودی: {{ data.getProductTotalStock(p) }}</span>
+          </div>
+          <div class="bmc-foot">
+            <span class="bmc-amount">{{ p.sellingPrice | toman }}</span>
+            <div class="bmc-actions">
+              <a mat-button color="primary" [routerLink]="['/products', p.id]">مشاهده</a>
+              <a mat-button [routerLink]="['/products', p.id, 'edit']">ویرایش</a>
+              <button mat-icon-button color="warn" (click)="deleteProduct(p)" aria-label="حذف">
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </div>
-        }
-      </div>
-    } @else {
-      <div class="table-card">
-        <table mat-table [dataSource]="filtered()" class="full-width-table">
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>نام محصول</th>
-            <td mat-cell *matCellDef="let p">
-              <a class="link-cell" [routerLink]="['/products', p.id]">{{ p.name }}</a>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="sku">
-            <th mat-header-cell *matHeaderCellDef>کد (SKU)</th>
-            <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
-          </ng-container>
-          <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef>دسته‌بندی</th>
-            <td mat-cell *matCellDef="let p">{{ p.category }}</td>
-          </ng-container>
-          <ng-container matColumnDef="sellingPrice">
-            <th mat-header-cell *matHeaderCellDef>قیمت فروش</th>
-            <td mat-cell *matCellDef="let p">{{ p.sellingPrice | toman }}</td>
-          </ng-container>
-          <ng-container matColumnDef="stock">
-            <th mat-header-cell *matHeaderCellDef>موجودی</th>
-            <td mat-cell *matCellDef="let p">{{ data.getProductTotalStock(p) }}</td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>وضعیت</th>
-            <td mat-cell *matCellDef="let p"><app-status-badge [status]="data.getProductStockStatus(p)" /></td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>عملیات</th>
-            <td mat-cell *matCellDef="let p">
-              <a mat-icon-button [routerLink]="['/products', p.id]" aria-label="مشاهده"><mat-icon>visibility</mat-icon></a>
-              <a mat-icon-button [routerLink]="['/products', p.id, 'edit']" aria-label="ویرایش"><mat-icon>edit</mat-icon></a>
-              <button mat-icon-button color="warn" (click)="deleteProduct(p)" aria-label="حذف"><mat-icon>delete</mat-icon></button>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        </table>
-      </div>
-    }
+        </div>
+      </ng-template>
+
+      <table desktopTable mat-table [dataSource]="filtered()" class="full-width-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>نام محصول</th>
+          <td mat-cell *matCellDef="let p">
+            <a class="link-cell" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="sku">
+          <th mat-header-cell *matHeaderCellDef>کد (SKU)</th>
+          <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
+        </ng-container>
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef>دسته‌بندی</th>
+          <td mat-cell *matCellDef="let p">{{ p.category }}</td>
+        </ng-container>
+        <ng-container matColumnDef="sellingPrice">
+          <th mat-header-cell *matHeaderCellDef>قیمت فروش</th>
+          <td mat-cell *matCellDef="let p">{{ p.sellingPrice | toman }}</td>
+        </ng-container>
+        <ng-container matColumnDef="stock">
+          <th mat-header-cell *matHeaderCellDef>موجودی</th>
+          <td mat-cell *matCellDef="let p">{{ data.getProductTotalStock(p) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>وضعیت</th>
+          <td mat-cell *matCellDef="let p"><app-status-badge [status]="data.getProductStockStatus(p)" /></td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>عملیات</th>
+          <td mat-cell *matCellDef="let p">
+            <a mat-icon-button [routerLink]="['/products', p.id]" aria-label="مشاهده"><mat-icon>visibility</mat-icon></a>
+            <a mat-icon-button [routerLink]="['/products', p.id, 'edit']" aria-label="ویرایش"><mat-icon>edit</mat-icon></a>
+            <button mat-icon-button color="warn" (click)="deleteProduct(p)" aria-label="حذف"><mat-icon>delete</mat-icon></button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </app-responsive-data-view>
   `,
   styles: [`
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .search-field { flex: 1; min-width: 220px; }
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
     .link-cell { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
-    .mobile-cards { display: flex; flex-direction: column; gap: 10px; }
-    .mobile-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); padding: 14px; }
-    .mc-head, .mc-foot { display: flex; justify-content: space-between; align-items: center; }
-    .mc-meta { font-size: 0.78rem; color: var(--bizora-text-secondary); margin: 6px 0; }
   `],
 })
 export class ProductsListPage {
   readonly data = inject(BizoraDataService);
-  readonly layoutService = inject(LayoutService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 

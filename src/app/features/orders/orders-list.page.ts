@@ -12,11 +12,10 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Order, OrderStatus } from '../../core/models/business.model';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
-import { LayoutService } from '../../core/services/layout.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
@@ -36,7 +35,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     PageHeaderComponent,
     KpiCardComponent,
     StatusBadgeComponent,
-    EmptyStateComponent,
+    ResponsiveDataViewComponent,
     TomanPipe,
   ],
   template: `
@@ -101,109 +100,100 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       </mat-form-field>
     </div>
 
-    @if (filteredOrders().length === 0) {
-      <app-empty-state
-        title="سفارشی یافت نشد"
-        description="با فیلترهای انتخاب‌شده سفارشی پیدا نشد."
-        icon="shopping_cart"
-      />
-    } @else if (layoutService.isMobile()) {
-      <div class="mobile-cards">
-        @for (order of filteredOrders(); track order.id) {
-          <div class="mobile-card">
-            <div class="mc-head">
-              <strong>{{ order.orderNumber }}</strong>
-              <app-status-badge [status]="order.orderStatus" />
-            </div>
-            <div class="mc-meta">{{ order.customerName }} • {{ order.date }}</div>
-            <div class="mc-foot">
-              <span class="amount">{{ order.totalAmount | toman }}</span>
-              <div class="mc-actions">
-                <a mat-button color="primary" [routerLink]="['/orders', order.id]">مشاهده</a>
-                <a mat-button [routerLink]="['/orders', order.id, 'edit']">ویرایش</a>
-              </div>
+    <app-responsive-data-view
+      [items]="filteredOrders()"
+      emptyTitle="سفارشی یافت نشد"
+      emptyDescription="با فیلترهای انتخاب‌شده سفارشی پیدا نشد."
+      emptyIcon="shopping_cart"
+    >
+      <ng-template #mobileCard let-order>
+        <div class="bizora-mobile-card">
+          <div class="bmc-head">
+            <a class="bmc-title" [routerLink]="['/orders', order.id]">{{ order.orderNumber }}</a>
+            <app-status-badge [status]="order.orderStatus" />
+          </div>
+          <div class="bmc-meta">
+            <span>{{ order.customerName }}</span>
+            <span>{{ order.date }}</span>
+            <app-status-badge [status]="order.paymentStatus" />
+          </div>
+          <div class="bmc-foot">
+            <span class="bmc-amount">{{ order.totalAmount | toman }}</span>
+            <div class="bmc-actions">
+              <a mat-button color="primary" [routerLink]="['/orders', order.id]">مشاهده</a>
+              <a mat-button [routerLink]="['/orders', order.id, 'edit']">ویرایش</a>
             </div>
           </div>
-        }
-      </div>
-    } @else {
-      <div class="table-card">
-        <table mat-table [dataSource]="filteredOrders()" class="full-width-table">
-          <ng-container matColumnDef="orderNumber">
-            <th mat-header-cell *matHeaderCellDef>شماره سفارش</th>
-            <td mat-cell *matCellDef="let o">
-              <a class="link-cell" [routerLink]="['/orders', o.id]">{{ o.orderNumber }}</a>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="customerName">
-            <th mat-header-cell *matHeaderCellDef>مشتری</th>
-            <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
-          </ng-container>
-          <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef>تاریخ</th>
-            <td mat-cell *matCellDef="let o">{{ o.date }}</td>
-          </ng-container>
-          <ng-container matColumnDef="totalAmount">
-            <th mat-header-cell *matHeaderCellDef>مبلغ کل</th>
-            <td mat-cell *matCellDef="let o">{{ o.totalAmount | toman }}</td>
-          </ng-container>
-          <ng-container matColumnDef="paymentStatus">
-            <th mat-header-cell *matHeaderCellDef>پرداخت</th>
-            <td mat-cell *matCellDef="let o"><app-status-badge [status]="o.paymentStatus" /></td>
-          </ng-container>
-          <ng-container matColumnDef="orderStatus">
-            <th mat-header-cell *matHeaderCellDef>وضعیت</th>
-            <td mat-cell *matCellDef="let o"><app-status-badge [status]="o.orderStatus" /></td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>عملیات</th>
-            <td mat-cell *matCellDef="let o">
-              <button mat-icon-button [matMenuTriggerFor]="orderMenu" aria-label="عملیات">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #orderMenu="matMenu">
-                <a mat-menu-item [routerLink]="['/orders', o.id]">
-                  <mat-icon>visibility</mat-icon><span>مشاهده جزئیات</span>
-                </a>
-                <a mat-menu-item [routerLink]="['/orders', o.id, 'edit']">
-                  <mat-icon>edit</mat-icon><span>ویرایش</span>
-                </a>
-                <button mat-menu-item (click)="changeStatus(o, 'delivered')">
-                  <mat-icon>check_circle</mat-icon><span>تغییر به تحویل شده</span>
-                </button>
-                <button mat-menu-item (click)="printOrder(o)">
-                  <mat-icon>print</mat-icon><span>چاپ سفارش</span>
-                </button>
-                <button mat-menu-item (click)="cancelOrder(o)">
-                  <mat-icon color="warn">cancel</mat-icon><span>لغو سفارش</span>
-                </button>
-              </mat-menu>
-            </td>
-          </ng-container>
+        </div>
+      </ng-template>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-      </div>
-    }
+      <table desktopTable mat-table [dataSource]="filteredOrders()" class="full-width-table">
+        <ng-container matColumnDef="orderNumber">
+          <th mat-header-cell *matHeaderCellDef>شماره سفارش</th>
+          <td mat-cell *matCellDef="let o">
+            <a class="link-cell" [routerLink]="['/orders', o.id]">{{ o.orderNumber }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="customerName">
+          <th mat-header-cell *matHeaderCellDef>مشتری</th>
+          <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>تاریخ</th>
+          <td mat-cell *matCellDef="let o">{{ o.date }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totalAmount">
+          <th mat-header-cell *matHeaderCellDef>مبلغ کل</th>
+          <td mat-cell *matCellDef="let o">{{ o.totalAmount | toman }}</td>
+        </ng-container>
+        <ng-container matColumnDef="paymentStatus">
+          <th mat-header-cell *matHeaderCellDef>پرداخت</th>
+          <td mat-cell *matCellDef="let o"><app-status-badge [status]="o.paymentStatus" /></td>
+        </ng-container>
+        <ng-container matColumnDef="orderStatus">
+          <th mat-header-cell *matHeaderCellDef>وضعیت</th>
+          <td mat-cell *matCellDef="let o"><app-status-badge [status]="o.orderStatus" /></td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>عملیات</th>
+          <td mat-cell *matCellDef="let o">
+            <button mat-icon-button [matMenuTriggerFor]="orderMenu" aria-label="عملیات">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #orderMenu="matMenu">
+              <a mat-menu-item [routerLink]="['/orders', o.id]">
+                <mat-icon>visibility</mat-icon><span>مشاهده جزئیات</span>
+              </a>
+              <a mat-menu-item [routerLink]="['/orders', o.id, 'edit']">
+                <mat-icon>edit</mat-icon><span>ویرایش</span>
+              </a>
+              <button mat-menu-item (click)="changeStatus(o, 'delivered')">
+                <mat-icon>check_circle</mat-icon><span>تغییر به تحویل شده</span>
+              </button>
+              <button mat-menu-item (click)="printOrder(o)">
+                <mat-icon>print</mat-icon><span>چاپ سفارش</span>
+              </button>
+              <button mat-menu-item (click)="cancelOrder(o)">
+                <mat-icon color="warn">cancel</mat-icon><span>لغو سفارش</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </app-responsive-data-view>
   `,
   styles: [`
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .search-field { flex: 1; min-width: 220px; }
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
     .link-cell { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
-    .mobile-cards { display: flex; flex-direction: column; gap: 10px; }
-    .mobile-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); padding: 14px; }
-    .mc-head, .mc-foot { display: flex; justify-content: space-between; align-items: center; }
-    .mc-meta { font-size: 0.78rem; color: var(--bizora-text-secondary); margin: 6px 0; }
-    .amount { font-weight: 700; font-size: 0.88rem; }
   `],
 })
 export class OrdersListPage {
   readonly data = inject(BizoraDataService);
-  readonly layoutService = inject(LayoutService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 

@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
@@ -31,6 +32,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     PageHeaderComponent,
     KpiCardComponent,
     StatusBadgeComponent,
+    ResponsiveDataViewComponent,
     TomanPipe,
   ],
   template: `
@@ -62,8 +64,38 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
             <mat-label>جستجوی کالا</mat-label>
             <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
           </mat-form-field>
-          <div class="table-card">
-            <table mat-table [dataSource]="filteredProducts()" class="full-width-table">
+
+          <app-responsive-data-view
+            [items]="filteredProducts()"
+            emptyTitle="کالایی یافت نشد"
+            emptyIcon="inventory_2"
+          >
+            <ng-template #mobileCard let-p>
+              <div class="bizora-mobile-card">
+                <div class="bmc-head">
+                  <a class="bmc-title" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+                  <app-status-badge [status]="data.getProductStockStatus(p)" />
+                </div>
+                <div class="bmc-meta">
+                  <span>مرکزی: {{ p.stockCentral }}</span>
+                  <span>فروشگاه: {{ p.stockStore }}</span>
+                  <span>کل: <strong>{{ data.getProductTotalStock(p) }}</strong></span>
+                </div>
+                <div class="bmc-foot">
+                  <span class="bmc-amount">{{ (data.getProductTotalStock(p) * p.purchasePrice) | toman }}</span>
+                  <div class="bmc-actions">
+                    <button mat-icon-button color="primary" (click)="adjust(p.id, 5)" aria-label="افزایش">
+                      <mat-icon>add_circle</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="adjust(p.id, -1)" aria-label="کاهش">
+                      <mat-icon>remove_circle</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+
+            <table desktopTable mat-table [dataSource]="filteredProducts()" class="full-width-table">
               <ng-container matColumnDef="name">
                 <th mat-header-cell *matHeaderCellDef>محصول</th>
                 <td mat-cell *matCellDef="let p"><a class="link" [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
@@ -94,14 +126,35 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
               <tr mat-header-row *matHeaderRowDef="stockCols"></tr>
               <tr mat-row *matRowDef="let row; columns: stockCols"></tr>
             </table>
-          </div>
+          </app-responsive-data-view>
         </div>
       </mat-tab>
 
       <mat-tab label="گردش کالا">
         <div class="tab-body">
-          <div class="table-card">
-            <table mat-table [dataSource]="data.movements()" class="full-width-table">
+          <app-responsive-data-view
+            [items]="data.movements()"
+            emptyTitle="گردش کالایی ثبت نشده است"
+            emptyIcon="swap_horiz"
+          >
+            <ng-template #mobileCard let-m>
+              <div class="bizora-mobile-card">
+                <div class="bmc-head">
+                  <span class="bmc-title">{{ m.productName }}</span>
+                  <span class="bmc-amount">{{ m.quantity }} عدد</span>
+                </div>
+                <div class="bmc-meta">
+                  <span>نوع: {{ m.type }}</span>
+                  <span>تاریخ: {{ m.date }}</span>
+                  <span>{{ m.sourceWarehouse }} ← {{ m.destinationWarehouse }}</span>
+                </div>
+                @if (m.description) {
+                  <div class="bmc-meta">{{ m.description }}</div>
+                }
+              </div>
+            </ng-template>
+
+            <table desktopTable mat-table [dataSource]="data.movements()" class="full-width-table">
               <ng-container matColumnDef="productName">
                 <th mat-header-cell *matHeaderCellDef>محصول</th>
                 <td mat-cell *matCellDef="let m">{{ m.productName }}</td>
@@ -125,7 +178,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
               <tr mat-header-row *matHeaderRowDef="movCols"></tr>
               <tr mat-row *matRowDef="let row; columns: movCols"></tr>
             </table>
-          </div>
+          </app-responsive-data-view>
         </div>
       </mat-tab>
 
@@ -151,8 +204,6 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     .ai-banner { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--bizora-radius-md); background: var(--bizora-primary-soft); color: var(--bizora-primary); margin-bottom: 16px; font-size: 0.85rem; }
     .tab-body { padding-top: 16px; }
     .search-field { width: 100%; max-width: 340px; }
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
     .link { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
     .warehouses-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .wh-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); padding: 16px; h3 { margin: 0 0 6px; } p { margin: 0 0 12px; font-size: 0.8rem; color: var(--bizora-text-secondary); } }

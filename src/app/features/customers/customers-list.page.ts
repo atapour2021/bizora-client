@@ -11,11 +11,10 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Customer } from '../../core/models/business.model';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
-import { LayoutService } from '../../core/services/layout.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
@@ -34,7 +33,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     PageHeaderComponent,
     KpiCardComponent,
     StatusBadgeComponent,
-    EmptyStateComponent,
+    ResponsiveDataViewComponent,
     TomanPipe,
   ],
   template: `
@@ -75,82 +74,80 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       </mat-form-field>
     </div>
 
-    @if (filtered().length === 0) {
-      <app-empty-state title="مشتری یافت نشد" icon="group" />
-    } @else if (layoutService.isMobile()) {
-      <div class="mobile-cards">
-        @for (c of filtered(); track c.id) {
-          <div class="mobile-card">
-            <div class="mc-head">
-              <strong>{{ c.name }}</strong>
-              <app-status-badge [status]="c.status" />
-            </div>
-            <div class="mc-meta">{{ c.phone }} • {{ c.email }}</div>
-            <div class="mc-foot">
-              <span>{{ c.totalPurchases | toman }}</span>
-              <div>
-                <a mat-button color="primary" [routerLink]="['/customers', c.id]">مشاهده</a>
-                <a mat-button [routerLink]="['/customers', c.id, 'edit']">ویرایش</a>
-              </div>
+    <app-responsive-data-view
+      [items]="filtered()"
+      emptyTitle="مشتری یافت نشد"
+      emptyIcon="group"
+    >
+      <ng-template #mobileCard let-c>
+        <div class="bizora-mobile-card">
+          <div class="bmc-head">
+            <a class="bmc-title" [routerLink]="['/customers', c.id]">{{ c.name }}</a>
+            <app-status-badge [status]="c.status" />
+          </div>
+          <div class="bmc-meta">
+            <span>{{ c.phone }}</span>
+            <span>{{ c.email }}</span>
+            <span>آخرین خرید: {{ c.lastPurchaseDate }}</span>
+          </div>
+          <div class="bmc-foot">
+            <span class="bmc-amount">{{ c.totalPurchases | toman }}</span>
+            <div class="bmc-actions">
+              <a mat-button color="primary" [routerLink]="['/customers', c.id]">مشاهده</a>
+              <a mat-button [routerLink]="['/customers', c.id, 'edit']">ویرایش</a>
+              <button mat-icon-button color="warn" (click)="deleteCustomer(c)" aria-label="حذف">
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </div>
-        }
-      </div>
-    } @else {
-      <div class="table-card">
-        <table mat-table [dataSource]="filtered()" class="full-width-table">
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>نام مشتری</th>
-            <td mat-cell *matCellDef="let c">
-              <a class="link-cell" [routerLink]="['/customers', c.id]">{{ c.name }}</a>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="phone">
-            <th mat-header-cell *matHeaderCellDef>تلفن</th>
-            <td mat-cell *matCellDef="let c">{{ c.phone }}</td>
-          </ng-container>
-          <ng-container matColumnDef="email">
-            <th mat-header-cell *matHeaderCellDef>ایمیل</th>
-            <td mat-cell *matCellDef="let c">{{ c.email }}</td>
-          </ng-container>
-          <ng-container matColumnDef="totalPurchases">
-            <th mat-header-cell *matHeaderCellDef>مجموع خرید</th>
-            <td mat-cell *matCellDef="let c">{{ c.totalPurchases | toman }}</td>
-          </ng-container>
-          <ng-container matColumnDef="lastPurchaseDate">
-            <th mat-header-cell *matHeaderCellDef>آخرین خرید</th>
-            <td mat-cell *matCellDef="let c">{{ c.lastPurchaseDate }}</td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>عملیات</th>
-            <td mat-cell *matCellDef="let c">
-              <a mat-icon-button [routerLink]="['/customers', c.id]" aria-label="مشاهده"><mat-icon>visibility</mat-icon></a>
-              <a mat-icon-button [routerLink]="['/customers', c.id, 'edit']" aria-label="ویرایش"><mat-icon>edit</mat-icon></a>
-              <button mat-icon-button color="warn" (click)="deleteCustomer(c)" aria-label="حذف"><mat-icon>delete</mat-icon></button>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        </table>
-      </div>
-    }
+        </div>
+      </ng-template>
+
+      <table desktopTable mat-table [dataSource]="filtered()" class="full-width-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>نام مشتری</th>
+          <td mat-cell *matCellDef="let c">
+            <a class="link-cell" [routerLink]="['/customers', c.id]">{{ c.name }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="phone">
+          <th mat-header-cell *matHeaderCellDef>تلفن</th>
+          <td mat-cell *matCellDef="let c">{{ c.phone }}</td>
+        </ng-container>
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>ایمیل</th>
+          <td mat-cell *matCellDef="let c">{{ c.email }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totalPurchases">
+          <th mat-header-cell *matHeaderCellDef>مجموع خرید</th>
+          <td mat-cell *matCellDef="let c">{{ c.totalPurchases | toman }}</td>
+        </ng-container>
+        <ng-container matColumnDef="lastPurchaseDate">
+          <th mat-header-cell *matHeaderCellDef>آخرین خرید</th>
+          <td mat-cell *matCellDef="let c">{{ c.lastPurchaseDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>عملیات</th>
+          <td mat-cell *matCellDef="let c">
+            <a mat-icon-button [routerLink]="['/customers', c.id]" aria-label="مشاهده"><mat-icon>visibility</mat-icon></a>
+            <a mat-icon-button [routerLink]="['/customers', c.id, 'edit']" aria-label="ویرایش"><mat-icon>edit</mat-icon></a>
+            <button mat-icon-button color="warn" (click)="deleteCustomer(c)" aria-label="حذف"><mat-icon>delete</mat-icon></button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </app-responsive-data-view>
   `,
   styles: [`
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .search-field { flex: 1; min-width: 220px; }
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
     .link-cell { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
-    .mobile-cards { display: flex; flex-direction: column; gap: 10px; }
-    .mobile-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); padding: 14px; }
-    .mc-head, .mc-foot { display: flex; justify-content: space-between; align-items: center; }
-    .mc-meta { font-size: 0.78rem; color: var(--bizora-text-secondary); margin: 6px 0; }
   `],
 })
 export class CustomersListPage {
   readonly data = inject(BizoraDataService);
-  readonly layoutService = inject(LayoutService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 

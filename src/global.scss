@@ -55,6 +55,9 @@ body {
   font-family: var(--font-family-base);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: pan-x pan-y pinch-zoom;
 }
 
 * {
@@ -63,4 +66,60 @@ body {
 
 .mat-icon {
   font-family: 'Material Icons Outlined', 'Material Icons' !important;
+}
+
+.full-width-table {
+  width: 100%;
+  background: transparent;
+}
+
+.bizora-mobile-card {
+  background: var(--bizora-bg-surface);
+  border: 1px solid var(--bizora-border-color);
+  border-radius: var(--bizora-radius-md);
+  padding: 14px;
+  box-shadow: var(--bizora-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .bmc-head,
+  .bmc-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bmc-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--bizora-text-primary);
+    text-decoration: none;
+  }
+
+  .bmc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 0.78rem;
+    color: var(--bizora-text-secondary);
+  }
+
+  .bmc-foot {
+    padding-top: 8px;
+    border-top: 1px solid var(--bizora-border-subtle);
+  }
+
+  .bmc-amount {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--bizora-primary);
+  }
+
+  .bmc-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 }

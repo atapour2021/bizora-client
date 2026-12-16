@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ResponsiveDataViewComponent } from '../../shared/components/responsive-data-view/responsive-data-view.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
 
@@ -29,6 +30,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     PageHeaderComponent,
     KpiCardComponent,
     StatusBadgeComponent,
+    ResponsiveDataViewComponent,
     TomanPipe,
   ],
   template: `
@@ -66,8 +68,39 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       </mat-form-field>
     </div>
 
-    <div class="table-card">
-      <table mat-table [dataSource]="filtered()" class="full-width-table">
+    <app-responsive-data-view
+      [items]="filtered()"
+      emptyTitle="پیش‌فاکتوری یافت نشد"
+      emptyIcon="receipt_long"
+    >
+      <ng-template #mobileCard let-q>
+        <div class="bizora-mobile-card">
+          <div class="bmc-head">
+            <a class="bmc-title" [routerLink]="['/quotations', q.id]">{{ q.quotationNumber }}</a>
+            <app-status-badge [status]="q.status" />
+          </div>
+          <div class="bmc-meta">
+            <span>{{ q.customerName }}</span>
+            <span>صدور: {{ q.issueDate }}</span>
+          </div>
+          <div class="bmc-foot">
+            <span class="bmc-amount">{{ q.totalAmount | toman }}</span>
+            <div class="bmc-actions">
+              <button mat-icon-button (click)="convert(q.id)" aria-label="تبدیل به سفارش">
+                <mat-icon>shopping_cart_checkout</mat-icon>
+              </button>
+              <button mat-icon-button (click)="data.duplicateQuotation(q.id)" aria-label="کپی">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="data.deleteQuotation(q.id)" aria-label="حذف">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <table desktopTable mat-table [dataSource]="filtered()" class="full-width-table">
         <ng-container matColumnDef="quotationNumber">
           <th mat-header-cell *matHeaderCellDef>شماره</th>
           <td mat-cell *matCellDef="let q"><a class="link" [routerLink]="['/quotations', q.id]">{{ q.quotationNumber }}</a></td>
@@ -99,14 +132,12 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
-    </div>
+    </app-responsive-data-view>
   `,
   styles: [`
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .search-field { flex: 1; min-width: 220px; }
-    .table-card { background: var(--bizora-bg-surface); border: 1px solid var(--bizora-border-color); border-radius: var(--bizora-radius-md); overflow-x: auto; }
-    .full-width-table { width: 100%; background: transparent; }
     .link { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
   `],
 })
