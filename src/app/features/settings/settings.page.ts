@@ -10,15 +10,20 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { environment } from '../../../environments/environment';
 import { ThemeService } from '../../core/services/theme.service';
+import { LoadingService } from '../../core/services/loading.service';
+import { ActionSpinnerComponent } from '../../shared/components/action-spinner/action-spinner.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatTabsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, PageHeaderComponent],
+  imports: [FormsModule, MatButtonModule, MatTabsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, ActionSpinnerComponent, PageHeaderComponent],
   template: `
     <app-page-header title="تنظیمات" subtitle="پیکربندی فروشگاه، کاربران، ظاهر و هوش مصنوعی" [breadcrumb]="['بیزورا', 'سیستم', 'تنظیمات']">
-      <button mat-flat-button color="primary" (click)="save()">ذخیره تنظیمات</button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="loadingService.isMutating()">
+        <app-action-spinner />
+        ذخیره تنظیمات
+      </button>
     </app-page-header>
 
     <div class="settings-card">
@@ -75,6 +80,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 })
 export class SettingsPage implements OnInit {
   readonly themeService = inject(ThemeService);
+  readonly loadingService = inject(LoadingService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly http = inject(HttpClient);
   readonly businessName = signal('فروشگاه دیجی‌آرتا');

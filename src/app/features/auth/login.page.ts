@@ -8,6 +8,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { LoadingService } from '../../core/services/loading.service';
+import { ActionSpinnerComponent } from '../../shared/components/action-spinner/action-spinner.component';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -21,6 +23,7 @@ import { AuthShellComponent } from './auth-shell.component';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    ActionSpinnerComponent,
     AuthShellComponent,
   ],
   template: `
@@ -58,7 +61,8 @@ import { AuthShellComponent } from './auth-shell.component';
           <a routerLink="/forgot-password" class="auth-link">فراموشی رمز عبور؟</a>
         </div>
 
-        <button mat-flat-button color="primary" type="submit" class="submit-btn" [disabled]="form.invalid">
+        <button mat-flat-button color="primary" type="submit" class="submit-btn" [disabled]="form.invalid || loadingService.isMutating()">
+          <app-action-spinner />
           ورود به پنل
         </button>
 
@@ -82,6 +86,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly authService = inject(AuthService);
+  readonly loadingService = inject(LoadingService);
 
   readonly hidePassword = signal(true);
 

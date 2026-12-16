@@ -1,14 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, TemplateRef, contentChild, inject, input } from '@angular/core';
 import { LayoutService } from '../../../core/services/layout.service';
+import { LoadingService } from '../../../core/services/loading.service';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
 
 @Component({
   selector: 'app-responsive-data-view',
   standalone: true,
-  imports: [NgTemplateOutlet, EmptyStateComponent],
+  imports: [NgTemplateOutlet, EmptyStateComponent, LoadingSkeletonComponent],
   template: `
-    @if (items().length === 0) {
+    @if (loading() || loadingService.isFetching()) {
+      <app-loading-skeleton [rows]="4" />
+    } @else if (items().length === 0) {
       <app-empty-state
         [title]="emptyTitle()"
         [description]="emptyDescription()"
@@ -46,8 +50,10 @@ import { EmptyStateComponent } from '../empty-state/empty-state.component';
 })
 export class ResponsiveDataViewComponent<T> {
   readonly layoutService = inject(LayoutService);
+  readonly loadingService = inject(LoadingService);
 
   readonly items = input.required<readonly T[]>();
+  readonly loading = input<boolean>(false);
   readonly emptyTitle = input<string>('موردی یافت نشد');
   readonly emptyDescription = input<string>('اطلاعاتی برای نمایش وجود ندارد.');
   readonly emptyIcon = input<string>('inbox');
