@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { environment } from '../../../environments/environment';
 import { ThemeService } from '../../core/services/theme.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -71,14 +73,37 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
     .row-item { display: flex; justify-content: space-between; padding: 10px; border-radius: var(--bizora-radius-sm); background: var(--bizora-bg-subtle); }
   `],
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly http = inject(HttpClient);
   readonly businessName = signal('فروشگاه دیجی‌آرتا');
   readonly phone = signal('021-88776655');
   readonly email = signal('info@digiarta.ir');
 
+  ngOnInit(): void {
+    this.http
+      .get<{ profile: { businessName: string; phone: string; email: string } }>(`${environment.apiUrl}/settings`)
+      .subscribe({
+        next: (res) => {
+          if (res.profile) {
+            this.businessName.set(res.profile.businessName);
+            this.phone.set(res.profile.phone);
+            this.email.set(res.profile.email);
+          }
+        },
+      });
+  }
+
   save(): void {
-    this.snackBar.open('تنظیمات ذخیره شد.', 'بستن', { duration: 2500 });
+    this.http
+      .put(`${environment.apiUrl}/settings`, {
+        businessName: this.businessName(),
+        phone: this.phone(),
+        email: this.email(),
+      })
+      .subscribe({
+        next: () => this.snackBar.open('تنظیمات در سرور ذخیره شد.', 'بستن', { duration: 2500 }),
+      });
   }
 }

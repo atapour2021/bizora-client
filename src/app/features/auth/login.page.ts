@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -80,6 +81,7 @@ export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
 
   readonly hidePassword = signal(true);
 
@@ -91,7 +93,15 @@ export class LoginPage {
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.snackBar.open('خوش آمدید! در حال ورود به داشبورد...', 'بستن', { duration: 2500 });
-    this.router.navigate(['/dashboard']);
+    const { identifier, password } = this.form.getRawValue();
+    this.authService.login(identifier, password).subscribe({
+      next: () => {
+        this.snackBar.open('خوش آمدید! در حال ورود به داشبورد...', 'بستن', { duration: 2500 });
+        this.router.navigate(['/dashboard']);
+      },
+      error: () => {
+        this.snackBar.open('نام کاربری یا رمز عبور اشتباه است.', 'بستن', { duration: 3000 });
+      },
+    });
   }
 }

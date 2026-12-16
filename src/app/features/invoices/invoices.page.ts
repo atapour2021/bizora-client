@@ -68,10 +68,8 @@ export class InvoicesPage {
   createFromFirstOrder(): void {
     const firstOrder = this.data.orders()[0];
     if (!firstOrder) return;
-    const inv = this.data.createInvoiceFromOrder(firstOrder.id);
-    if (inv) {
-      this.snackBar.open(`فاکتور ${inv.invoiceNumber} صادر شد.`, 'بستن', { duration: 2500 });
-    }
+    this.data.createInvoiceFromOrder(firstOrder.id);
+    this.snackBar.open('درخواست صدور فاکتور ثبت شد.', 'بستن', { duration: 2500 });
   }
 
   printInvoice(): void {

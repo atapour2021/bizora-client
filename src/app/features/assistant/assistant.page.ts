@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { environment } from '../../../environments/environment';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 interface ChatMessage {
@@ -81,6 +83,7 @@ interface ChatMessage {
 })
 export class AssistantPage {
   private readonly snackBar = inject(MatSnackBar);
+  private readonly http = inject(HttpClient);
 
   readonly suggestedPrompts = [
     'عملکرد فروش این ماه چطور بوده؟',
@@ -113,18 +116,22 @@ export class AssistantPage {
     this.draft.set('');
     this.isTyping.set(true);
 
-    setTimeout(() => {
-      this.messages.update((list) => [
-        ...list,
-        {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: `بر اساس داده‌های فعلی فروشگاه، در پاسخ به «${text}»: فروش این ماه ۱۸٪ رشد داشته و ۲ محصول (هدفون بی‌سیم و ساعت هوشمند) در آستانه اتمام موجودی هستند.`,
-          time: 'الان',
-        },
-      ]);
-      this.isTyping.set(false);
-    }, 650);
+    this.http.post<{ reply: string }>(`${environment.apiUrl}/assistant/chat`, { message: text }).subscribe({
+      next: (res) => {
+        this.messages.update((list) => [
+          ...list,
+          { id: `a-${Date.now()}`, role: 'assistant', text: res.reply, time: 'الان' },
+        ]);
+        this.isTyping.set(false);
+      },
+      error: () => {
+        this.messages.update((list) => [
+          ...list,
+          { id: `a-${Date.now()}`, role: 'assistant', text: 'خطا در ارتباط با سرور دستیار هوشمند.', time: 'الان' },
+        ]);
+        this.isTyping.set(false);
+      },
+    });
   }
 
   clearChat(): void {

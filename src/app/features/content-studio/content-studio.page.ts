@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { inject } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 interface GeneratedContentItem {
@@ -93,20 +94,22 @@ interface GeneratedContentItem {
 })
 export class ContentStudioPage {
   private readonly snackBar = inject(MatSnackBar);
+  private readonly http = inject(HttpClient);
   readonly contentType = signal('پست اینستاگرام');
   readonly topic = signal('هدفون بی‌سیم نویزکنسلینگ');
   readonly tone = signal('حرفه‌ای و صمیمی');
   readonly current = signal<GeneratedContentItem | null>(null);
 
   generate(): void {
-    this.current.set({
-      id: `cnt-${Date.now()}`,
-      type: this.contentType(),
-      title: `${this.contentType()} برای ${this.topic()}`,
-      body: `با ${this.topic()} تجربه‌ای بی‌نظیر از کیفیت و آرامش داشته باشید. طراحی مدرن، باتری قدرتمند و گارانتی معتبر، انتخابی هوشمندانه با لحن ${this.tone()}.`,
-      hashtags: '#بیزورا #فروش_هوشمند #تکنولوژی #خرید_آنلاین',
-      cta: 'همین حالا از طریق لینک بیو سفارش دهید!',
-    });
+    this.http
+      .post<GeneratedContentItem>(`${environment.apiUrl}/content-studio/generate`, {
+        type: this.contentType(),
+        topic: this.topic(),
+        tone: this.tone(),
+      })
+      .subscribe({
+        next: (res) => this.current.set(res),
+      });
   }
 
   copy(text: string): void {

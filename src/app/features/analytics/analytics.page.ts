@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import * as Highcharts from 'highcharts';
+import { environment } from '../../../environments/environment';
 import { ChartContainerComponent } from '../../shared/components/chart-container/chart-container.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -74,6 +76,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
   `],
 })
 export class AnalyticsPage {
+  private readonly http = inject(HttpClient);
   readonly range = signal<'3m' | '6m' | '12m'>('6m');
   readonly aiQuestion = signal('');
   readonly aiAnswer = signal('');
@@ -131,6 +134,8 @@ export class AnalyticsPage {
   askAi(): void {
     const q = this.aiQuestion().trim();
     if (!q) return;
-    this.aiAnswer.set(`پاسخ تحلیلی به «${q}»: در بازه ${this.range()}، کانال وب‌سایت و اینستاگرام ۷۳٪ از کل فروش را تشکیل داده‌اند و پیش‌بینی می‌شود ماه آینده رشد ۱۲٪ ادامه یابد.`);
+    this.http.post<{ answer: string }>(`${environment.apiUrl}/analytics/ask`, { question: q }).subscribe({
+      next: (res) => this.aiAnswer.set(res.answer),
+    });
   }
 }

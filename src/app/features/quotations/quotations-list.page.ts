@@ -132,11 +132,9 @@ export class QuotationsListPage {
   });
 
   convert(id: string): void {
-    const order = this.data.convertQuotationToOrder(id);
-    if (order) {
-      this.snackBar.open(`پیش‌فاکتور به سفارش ${order.orderNumber} تبدیل شد.`, 'مشاهده', { duration: 3000 })
-        .onAction()
-        .subscribe(() => this.router.navigate(['/orders', order.id]));
-    }
+    this.data.convertQuotationToOrder(id);
+    this.snackBar.open('درخواست تبدیل پیش‌فاکتور به سفارش ثبت شد.', 'مشاهده سفارش‌ها', { duration: 3000 })
+      .onAction()
+      .subscribe(() => this.router.navigate(['/orders']));
   }
 }
