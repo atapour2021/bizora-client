@@ -81,7 +81,10 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
       <ng-template #mobileCard let-p>
         <div class="bizora-mobile-card">
           <div class="bmc-head">
-            <a class="bmc-title" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            <div class="prod-cell">
+              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" alt="" class="prod-thumb" />
+              <a class="bmc-title" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            </div>
             <app-status-badge [status]="data.getProductStockStatus(p)" />
           </div>
           <div class="bmc-meta">
@@ -106,7 +109,10 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>نام محصول</th>
           <td mat-cell *matCellDef="let p">
-            <a class="link-cell" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            <div class="prod-cell">
+              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" alt="" class="prod-thumb" />
+              <a class="link-cell" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            </div>
           </td>
         </ng-container>
         <ng-container matColumnDef="sku">
@@ -147,6 +153,8 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
     .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .search-field { flex: 1; min-width: 220px; }
     .link-cell { color: var(--bizora-primary); font-weight: 600; text-decoration: none; }
+    .prod-cell { display: flex; align-items: center; gap: 10px; }
+    .prod-thumb { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; border: 1px solid var(--bizora-border-subtle); }
   `],
 })
 export class ProductsListPage {

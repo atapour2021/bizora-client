@@ -7,12 +7,13 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
+import { FileUploaderComponent } from '../../shared/components/file-uploader/file-uploader.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-product-form-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, PageHeaderComponent],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, FileUploaderComponent, PageHeaderComponent],
   template: `
     <app-page-header
       [title]="isEdit() ? 'ویرایش محصول' : 'افزودن محصول جدید'"
@@ -52,6 +53,13 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
           <input matInput type="number" formControlName="stockCentral" min="0" />
         </mat-form-field>
       </div>
+      <div class="uploader-section">
+        <app-file-uploader
+          label="تصویر محصول"
+          [value]="form.controls.imageUrl.value"
+          (valueChange)="form.controls.imageUrl.setValue($event)"
+        />
+      </div>
       <div class="margin-info">
         حاشیه سود محاسبه‌شده: <strong>{{ marginPercent() }}٪</strong>
         <mat-slide-toggle formControlName="active">محصول فعال است</mat-slide-toggle>
@@ -87,6 +95,7 @@ export class ProductFormPage implements OnInit {
     minStock: [5, [Validators.required, Validators.min(0)]],
     stockCentral: [10, [Validators.required, Validators.min(0)]],
     active: [true],
+    imageUrl: ['assets/icon/favicon.png'],
   });
 
   ngOnInit(): void {
@@ -113,7 +122,7 @@ export class ProductFormPage implements OnInit {
         ...val,
         stockStore: 0,
         stockOther: 0,
-        imageUrl: 'assets/icon/favicon.png',
+        imageUrl: val.imageUrl || 'assets/icon/favicon.png',
       });
       this.snackBar.open('محصول جدید ثبت شد.', 'بستن', { duration: 2500 });
     }
