@@ -1,0 +1,178 @@
+<app-page-header
+  title="سلام سارا، روز بخیر"
+  subtitle="خلاصه عملکرد کسب‌وکار تا ۲۵ آذر ۱۴۰۵"
+  [breadcrumb]="['بیزورا', 'نمای کلی', 'داشبورد']"
+>
+  <button mat-stroked-button routerLink="/analytics">
+    <mat-icon>analytics</mat-icon>
+    گزارش کامل
+  </button>
+  <button mat-flat-button color="primary" routerLink="/quotations/new">
+    <mat-icon>add</mat-icon>
+    پیش‌فاکتور جدید
+  </button>
+</app-page-header>
+
+<section class="kpi-grid">
+  <app-kpi-card
+    label="مجموع فروش"
+    [value]="data.totalSales() | toman"
+    icon="account_balance_wallet"
+    [changePercent]="18"
+    comparison="ماه قبل: ۲.۹ میلیارد"
+  />
+  <app-kpi-card
+    label="تعداد سفارش‌ها"
+    [value]="data.totalOrdersCount() + ' سفارش'"
+    icon="shopping_cart"
+    [changePercent]="16.8"
+    comparison="ماه قبل: ۴۵۲"
+  />
+  <app-kpi-card
+    label="سود خالص"
+    [value]="589000000 | toman"
+    icon="savings"
+    [changePercent]="21.7"
+    comparison="ماه قبل: ۴۸۴ میلیون"
+  />
+  <app-kpi-card
+    label="مشتریان جدید"
+    [value]="data.customers().length + ' نفر'"
+    icon="person_add"
+    [changePercent]="17.6"
+    comparison="ماه قبل: ۷۴"
+  />
+  <app-kpi-card
+    label="ارزش موجودی انبار"
+    [value]="data.inventoryValue() | toman"
+    icon="inventory_2"
+    [changePercent]="-4.2"
+    comparison="ماه قبل: ۷.۷ میلیارد"
+  />
+</section>
+
+<section class="dashboard-main-grid">
+  <div class="chart-col">
+    <app-chart-container
+      title="عملکرد فروش"
+      subtitle="مقایسه دوره جاری با دوره قبل"
+      [height]="300"
+      [options]="salesChartOptions()"
+    >
+      <mat-button-toggle-group
+        chart-actions
+        [value]="period()"
+        (change)="period.set($event.value)"
+        aria-label="بازه زمانی"
+      >
+        <mat-button-toggle value="daily">روزانه</mat-button-toggle>
+        <mat-button-toggle value="monthly">ماهانه</mat-button-toggle>
+      </mat-button-toggle-group>
+    </app-chart-container>
+  </div>
+
+  <div class="insights-col">
+    <div class="section-card">
+      <div class="section-head">
+        <h3>بینش‌های هوشمند کسب‌وکار</h3>
+        <span class="ai-pill">AI</span>
+      </div>
+      <div class="insights-list">
+        @for (insight of data.insights(); track insight.id) {
+          <div class="insight-item">
+            <div class="insight-icon" [class]="insight.severity">
+              <mat-icon>{{ insight.icon }}</mat-icon>
+            </div>
+            <div class="insight-body">
+              <strong>{{ insight.title }}</strong>
+              <p>{{ insight.description }}</p>
+              <a [routerLink]="insight.actionRoute" class="insight-link">
+                {{ insight.actionLabel }} ←
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dashboard-bottom-grid">
+  <div class="section-card">
+    <div class="section-head">
+      <h3>سفارش‌های اخیر</h3>
+      <a mat-button color="primary" routerLink="/orders">مشاهده همه</a>
+    </div>
+    <div class="list-rows">
+      @for (order of recentOrders(); track order.id) {
+        <a class="list-row" [routerLink]="['/orders', order.id]">
+          <div>
+            <strong>{{ order.orderNumber }}</strong>
+            <span class="sub-text">{{ order.customerName }} • {{ order.date }}</span>
+          </div>
+          <div class="row-end">
+            <span class="amount-text">{{ order.totalAmount | toman }}</span>
+            <app-status-badge [status]="order.orderStatus" />
+          </div>
+        </a>
+      }
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <h3>هشدارهای موجودی</h3>
+      <a mat-button color="primary" routerLink="/inventory">مدیریت انبار</a>
+    </div>
+    <div class="list-rows">
+      @for (prod of alertProducts(); track prod.id) {
+        <a class="list-row" [routerLink]="['/products', prod.id]">
+          <div>
+            <strong>{{ prod.name }}</strong>
+            <span class="sub-text">حداقل موجودی: {{ prod.minStock }} | فعلی: {{ data.getProductTotalStock(prod) }}</span>
+          </div>
+          <app-status-badge [status]="data.getProductStockStatus(prod)" />
+        </a>
+      }
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <h3>پرفروش‌ترین محصولات</h3>
+      <a mat-button color="primary" routerLink="/products">همه محصولات</a>
+    </div>
+    <div class="list-rows">
+      @for (prod of topProducts(); track prod.id; let idx = $index) {
+        <a class="list-row" [routerLink]="['/products', prod.id]">
+          <div class="rank-wrap">
+            <span class="rank-badge">{{ idx + 1 }}</span>
+            <div>
+              <strong>{{ prod.name }}</strong>
+              <span class="sub-text">{{ prod.salesCount }} فروش</span>
+            </div>
+          </div>
+          <span class="amount-text">{{ prod.sellingPrice | toman }}</span>
+        </a>
+      }
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <h3>مشتریان اخیر</h3>
+      <a mat-button color="primary" routerLink="/customers">همه مشتریان</a>
+    </div>
+    <div class="list-rows">
+      @for (cust of recentCustomers(); track cust.id) {
+        <a class="list-row" [routerLink]="['/customers', cust.id]">
+          <div>
+            <strong>{{ cust.name }}</strong>
+            <span class="sub-text">آخرین خرید: {{ cust.lastPurchaseDate }}</span>
+          </div>
+          <span class="amount-text">{{ cust.totalPurchases | toman }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>

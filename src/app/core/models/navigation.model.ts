@@ -34,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'operations',
     label: 'عملیات',
     items: [
-      { id: 'sales', label: 'فروش و سفارش‌ها', route: '/sales', icon: 'shopping_cart' },
+      { id: 'sales', label: 'فروش و سفارش‌ها', route: '/orders', icon: 'shopping_cart' },
       { id: 'customers', label: 'مشتریان', route: '/customers', icon: 'group' },
       { id: 'products', label: 'محصولات', route: '/products', icon: 'inventory_2' },
       { id: 'inventory', label: 'انبار', route: '/inventory', icon: 'warehouse' },
@@ -60,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const MOBILE_PRIMARY_TABS: NavItem[] = [
   { id: 'dashboard', label: 'داشبورد', route: '/dashboard', icon: 'dashboard' },
-  { id: 'sales', label: 'سفارش‌ها', route: '/sales', icon: 'shopping_cart' },
+  { id: 'sales', label: 'سفارش‌ها', route: '/orders', icon: 'shopping_cart' },
   { id: 'assistant', label: 'دستیار', route: '/assistant', icon: 'auto_awesome' },
   { id: 'customers', label: 'مشتریان', route: '/customers', icon: 'group' },
 ];
