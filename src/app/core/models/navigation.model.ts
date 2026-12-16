@@ -39,6 +39,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'products', label: 'محصولات', route: '/products', icon: 'inventory_2' },
       { id: 'inventory', label: 'انبار', route: '/inventory', icon: 'warehouse' },
       { id: 'quotations', label: 'پیش‌فاکتور و فاکتور', route: '/quotations', icon: 'receipt_long' },
+      { id: 'accounting', label: 'حسابداری و مالی', route: '/accounting', icon: 'account_balance' },
     ],
   },
   {

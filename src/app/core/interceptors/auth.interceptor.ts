@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { BehaviorSubject, catchError, filter, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
@@ -10,6 +11,7 @@ const refreshSubject = new BehaviorSubject<string | null>(null);
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
+  const snackBar = inject(MatSnackBar);
   const token = authService.getAccessToken();
 
   const authReq = token
@@ -29,7 +31,21 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         if (!refreshToken) {
           authService.clearSession();
           void router.navigate(['/login']);
-          return throwError(() => error);
+          if (error instanceof HttpErrorResponse && error.status !== 401) {
+        const msgMap: Record<number, string> = {
+          403: 'شما مجوز انجام این عملیات را ندارید.',
+          404: 'مورد درخواستی یافت نشد.',
+          429: 'تعداد درخواست‌ها زیاد است؛ لطفاً کمی صبر کنید.',
+        };
+        const msg =
+          msgMap[error.status] ??
+          (error.status >= 500 ? 'خطای داخلی سرور رخ داده است.' : 'خطا در ارتباط با سرور.');
+        if (!req.url.includes('/auth/')) {
+          snackBar.open(msg, 'بستن', { duration: 3000 });
+        }
+      }
+
+      return throwError(() => error);
         }
 
         if (!isRefreshing) {
@@ -59,6 +75,20 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             next(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } }))
           )
         );
+      }
+
+      if (error instanceof HttpErrorResponse && error.status !== 401) {
+        const msgMap: Record<number, string> = {
+          403: 'شما مجوز انجام این عملیات را ندارید.',
+          404: 'مورد درخواستی یافت نشد.',
+          429: 'تعداد درخواست‌ها زیاد است؛ لطفاً کمی صبر کنید.',
+        };
+        const msg =
+          msgMap[error.status] ??
+          (error.status >= 500 ? 'خطای داخلی سرور رخ داده است.' : 'خطا در ارتباط با سرور.');
+        if (!req.url.includes('/auth/')) {
+          snackBar.open(msg, 'بستن', { duration: 3000 });
+        }
       }
 
       return throwError(() => error);

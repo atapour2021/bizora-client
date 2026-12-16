@@ -43,13 +43,23 @@ export class DashboardPage {
 
   readonly salesChartOptions = computed<Highcharts.Options>(() => {
     const isMonthly = this.period() === 'monthly';
+    const liveSeries = this.data.salesSeries();
+    const categories =
+      !isMonthly && liveSeries.length > 0
+        ? liveSeries.map((s) => s.label)
+        : isMonthly
+          ? ['تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر']
+          : ['سفارش‌ها'];
+    const currentData =
+      !isMonthly && liveSeries.length > 0
+        ? liveSeries.map((s) => s.amount)
+        : isMonthly
+          ? [0, 0, 0, 0, Math.round(this.data.totalSales() / 1_200_000), Math.round(this.data.totalSales() / 1_000_000)]
+          : [Math.round(this.data.totalSales() / 1_000_000)];
+
     return {
       chart: { type: 'areaspline' },
-      xAxis: {
-        categories: isMonthly
-          ? ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور']
-          : ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'],
-      },
+      xAxis: { categories },
       yAxis: { title: { text: 'میلیون تومان' } },
       series: [
         {
@@ -57,14 +67,7 @@ export class DashboardPage {
           type: 'areaspline',
           color: '#5b4df7',
           fillOpacity: 0.14,
-          data: isMonthly ? [210, 245, 230, 290, 315, 342] : [18, 24, 21, 32, 28, 39, 35],
-        },
-        {
-          name: 'دوره قبل',
-          type: 'spline',
-          color: '#9ca3af',
-          dashStyle: 'ShortDash',
-          data: isMonthly ? [180, 200, 215, 240, 265, 290] : [15, 19, 18, 25, 24, 30, 28],
+          data: currentData,
         },
       ],
     };

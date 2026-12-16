@@ -17,6 +17,7 @@ import {
 
 interface DashboardSummaryResponse {
   insights: AiInsight[];
+  salesSeries?: Array<{ label: string; amount: number }>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +36,7 @@ export class BizoraDataService {
   readonly quotations = signal<Quotation[]>([]);
   readonly invoices = signal<Invoice[]>([]);
   readonly insights = signal<AiInsight[]>([]);
+  readonly salesSeries = signal<Array<{ label: string; amount: number }>>([]);
 
   readonly totalSales = computed(() =>
     this.orders()
@@ -68,7 +70,7 @@ export class BizoraDataService {
       quotations: this.http.get<Quotation[]>(`${this.api}/quotations`).pipe(catchError(() => of([]))),
       invoices: this.http.get<Invoice[]>(`${this.api}/invoices`).pipe(catchError(() => of([]))),
       dashboard: this.http.get<DashboardSummaryResponse>(`${this.api}/dashboard/summary`).pipe(
-        catchError(() => of({ insights: [] }))
+        catchError(() => of<DashboardSummaryResponse>({ insights: [], salesSeries: [] }))
       ),
     }).subscribe({
       next: (res) => {
@@ -80,6 +82,7 @@ export class BizoraDataService {
         this.quotations.set(res.quotations);
         this.invoices.set(res.invoices);
         this.insights.set(res.dashboard.insights ?? []);
+        this.salesSeries.set(res.dashboard.salesSeries ?? []);
         this.loading.set(false);
       },
       error: () => {

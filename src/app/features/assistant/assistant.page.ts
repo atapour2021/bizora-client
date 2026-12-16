@@ -7,13 +7,30 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { environment } from '../../../environments/environment';
+import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+
+interface PendingAssistantAction {
+  type: 'create_draft_quotation' | 'create_draft_order';
+  label: string;
+  payload: {
+    customerId: string;
+    customerName: string;
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    discountPercent: number;
+  };
+}
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   time: string;
+  toolsUsed?: string[];
+  pendingAction?: PendingAssistantAction;
 }
 
 @Component({
@@ -23,7 +40,7 @@ interface ChatMessage {
   template: `
     <app-page-header
       title="دستیار فروش هوشمند"
-      subtitle="تحلیل لحظه‌ای فروش، موجودی و مشتریان با هوش مصنوعی"
+      subtitle="تحلیل لحظه‌ای فروش، موجودی و مشتریان با ابزارهای متصل به پایگاه داده"
       [breadcrumb]="['بیزورا', 'نمای کلی', 'دستیار فروش هوشمند']"
     >
       <button mat-stroked-button (click)="clearChat()">
@@ -43,6 +60,14 @@ interface ChatMessage {
         @for (m of messages(); track m.id) {
           <div class="msg-bubble" [class.user]="m.role === 'user'" [class.ai]="m.role === 'assistant'">
             <div class="msg-text">{{ m.text }}</div>
+            @if (m.pendingAction; as act) {
+              <div class="action-confirm-box">
+                <button mat-flat-button color="primary" type="button" (click)="confirmAction(act)">
+                  <mat-icon>check</mat-icon>
+                  تایید و {{ act.label }}
+                </button>
+              </div>
+            }
             <div class="msg-meta">
               <span>{{ m.time }}</span>
               @if (m.role === 'assistant') {
@@ -77,6 +102,7 @@ interface ChatMessage {
       &.user { align-self: flex-start; background: var(--bizora-primary); color: #fff; }
       &.ai { align-self: flex-end; background: var(--bizora-bg-subtle); color: var(--bizora-text-primary); }
     }
+    .action-confirm-box { margin-top: 10px; }
     .msg-meta { display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; opacity: 0.75; margin-top: 4px; }
     .input-bar { display: flex; gap: 10px; align-items: center; .msg-input { flex: 1; } }
   `],
@@ -84,20 +110,22 @@ interface ChatMessage {
 export class AssistantPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly http = inject(HttpClient);
+  private readonly data = inject(BizoraDataService);
 
   readonly suggestedPrompts = [
-    'عملکرد فروش این ماه چطور بوده؟',
-    'کدام محصولات کمبود موجودی دارند؟',
-    'مشتریانی که اخیراً خرید نکرده‌اند را پیدا کن',
-    'کدام محصولات بیشترین حاشیه سود را دارند؟',
+    'فروش این ماه چقدر بوده؟',
+    'کدام محصولات موجودی کمی دارند؟',
+    'مشتریان برتر من چه کسانی هستند؟',
+    'فاکتورهای پرداخت‌نشده را نمایش بده.',
+    'یک پیش‌فاکتور برای ۲ محصول ایجاد کن',
   ];
 
   readonly messages = signal<ChatMessage[]>([
     {
       id: 'm-1',
       role: 'assistant',
-      text: 'سلام سارا! من دستیار فروش هوشمند بیزورا هستم. چطور می‌توانم در تحلیل فروش، موجودی یا صدور پیش‌فاکتور کمکتان کنم؟',
-      time: '۰۰:۱۰',
+      text: 'سلام! من دستیار فروش هوشمند بیزورا هستم. سوال خود را بپرسید یا درخواست ثبت پیش‌فاکتور/سفارش بدهید.',
+      time: 'الان',
     },
   ]);
 
@@ -116,22 +144,63 @@ export class AssistantPage {
     this.draft.set('');
     this.isTyping.set(true);
 
-    this.http.post<{ reply: string }>(`${environment.apiUrl}/assistant/chat`, { message: text }).subscribe({
-      next: (res) => {
-        this.messages.update((list) => [
-          ...list,
-          { id: `a-${Date.now()}`, role: 'assistant', text: res.reply, time: 'الان' },
-        ]);
-        this.isTyping.set(false);
-      },
-      error: () => {
-        this.messages.update((list) => [
-          ...list,
-          { id: `a-${Date.now()}`, role: 'assistant', text: 'خطا در ارتباط با سرور دستیار هوشمند.', time: 'الان' },
-        ]);
-        this.isTyping.set(false);
-      },
-    });
+    this.http
+      .post<{ reply: string; toolsUsed?: string[]; pendingAction?: PendingAssistantAction }>(
+        `${environment.apiUrl}/assistant/chat`,
+        { message: text }
+      )
+      .subscribe({
+        next: (res) => {
+          this.messages.update((list) => [
+            ...list,
+            {
+              id: `a-${Date.now()}`,
+              role: 'assistant',
+              text: res.reply,
+              time: 'الان',
+              toolsUsed: res.toolsUsed,
+              pendingAction: res.pendingAction,
+            },
+          ]);
+          this.isTyping.set(false);
+        },
+        error: () => {
+          this.isTyping.set(false);
+        },
+      });
+  }
+
+  confirmAction(action: PendingAssistantAction): void {
+    const p = action.payload;
+    if (action.type === 'create_draft_quotation') {
+      this.data.addQuotation({
+        customerId: p.customerId,
+        customerName: p.customerName,
+        issueDate: 'امروز',
+        expiryDate: '۱۰ روز آینده',
+        status: 'pending',
+        items: [{ productId: p.productId, productName: p.productName, quantity: p.quantity, unitPrice: p.unitPrice, discountPercent: p.discountPercent }],
+        taxPercent: 10,
+        shippingCost: 0,
+        totalAmount: Math.round(p.quantity * p.unitPrice * (1 - p.discountPercent / 100) * 1.1),
+      });
+      this.snackBar.open('پیش‌فاکتور با تایید شما ثبت شد.', 'بستن', { duration: 2500 });
+    } else {
+      this.data.addOrder({
+        customerId: p.customerId,
+        customerName: p.customerName,
+        date: 'امروز',
+        channel: 'ai_assistant',
+        orderStatus: 'pending_confirmation',
+        paymentStatus: 'unpaid',
+        items: [{ productId: p.productId, productName: p.productName, quantity: p.quantity, unitPrice: p.unitPrice, discount: 0 }],
+        discount: 0,
+        tax: 0,
+        shipping: 0,
+        totalAmount: p.quantity * p.unitPrice,
+      });
+      this.snackBar.open('سفارش با تایید شما ثبت شد.', 'بستن', { duration: 2500 });
+    }
   }
 
   clearChat(): void {
