@@ -38,10 +38,10 @@ export class AuthService {
     return this.loadSession()?.refreshToken ?? null;
   }
 
-  login(identifier: string, password: string): Observable<AuthResponse> {
+  login(identifier: string, password: string, rememberMe = true): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.api}/login`, { identifier, password })
-      .pipe(tap((res) => this.saveSession(res)));
+      .pipe(tap((res) => this.saveSession(res, rememberMe)));
   }
 
   register(payload: {
@@ -72,17 +72,27 @@ export class AuthService {
 
   clearSession(): void {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    sessionStorage.removeItem(AUTH_STORAGE_KEY);
     this.currentUser.set(null);
   }
 
-  private saveSession(res: AuthResponse): void {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(res));
+  private saveSession(res: AuthResponse, rememberMe?: boolean): void {
+    const useLocal =
+      rememberMe !== undefined ? rememberMe : Boolean(localStorage.getItem(AUTH_STORAGE_KEY));
+    if (useLocal) {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(res));
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(res));
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    }
     this.currentUser.set(res.user);
   }
 
   private loadSession(): AuthResponse | null {
     try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      const raw =
+        localStorage.getItem(AUTH_STORAGE_KEY) ?? sessionStorage.getItem(AUTH_STORAGE_KEY);
       if (!raw) return null;
       return JSON.parse(raw) as AuthResponse;
     } catch {

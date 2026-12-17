@@ -65,14 +65,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
               <span class="wallet-balance">{{ w.wallet.balanceToman | toman }}</span>
             </div>
             <div class="qb-actions">
-              <button mat-stroked-button color="primary" type="button" (click)="chargeWallet(500000)">
-                <app-action-spinner />
-                شارژ +۵۰۰,۰۰۰ تومان
-              </button>
-              <button mat-flat-button color="primary" type="button" (click)="chargeWallet(1000000)">
-                <app-action-spinner />
-                شارژ +۱,۰۰۰,۰۰۰ تومان
-              </button>
+              <span class="hint">شارژ کیف پول توسط مدیر سیستم انجام می‌شود</span>
             </div>
           </div>
         </div>
