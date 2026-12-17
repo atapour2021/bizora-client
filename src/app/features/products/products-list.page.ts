@@ -82,7 +82,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
         <div class="bizora-mobile-card">
           <div class="bmc-head">
             <div class="prod-cell">
-              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" alt="" class="prod-thumb" />
+              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" (error)="onImgError($event)" alt="" class="prod-thumb" />
               <a class="bmc-title" [routerLink]="['/products', p.id]">{{ p.name }}</a>
             </div>
             <app-status-badge [status]="data.getProductStockStatus(p)" />
@@ -110,7 +110,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
           <th mat-header-cell *matHeaderCellDef>نام محصول</th>
           <td mat-cell *matCellDef="let p">
             <div class="prod-cell">
-              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" alt="" class="prod-thumb" />
+              <img [src]="p.imageUrl || 'assets/icon/favicon.png'" (error)="onImgError($event)" alt="" class="prod-thumb" />
               <a class="link-cell" [routerLink]="['/products', p.id]">{{ p.name }}</a>
             </div>
           </td>
@@ -179,6 +179,10 @@ export class ProductsListPage {
       return matchQ && matchS;
     });
   });
+
+  onImgError(event: Event): void {
+    (event.target as HTMLImageElement).src = 'assets/icon/favicon.png';
+  }
 
   deleteProduct(p: Product): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {

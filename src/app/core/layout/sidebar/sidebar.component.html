@@ -45,6 +45,15 @@
   </nav>
 
   <div class="sidebar-footer">
+    @if (!isCollapsed && subService.mySubscription(); as sub) {
+      <a class="ai-credit-card" routerLink="/plans" (click)="onNavClick()">
+        <div class="credit-head">
+          <span>اعتبار هوش مصنوعی</span>
+          <span>{{ sub.tokensUsed | number }} / {{ sub.totalLimit | number }}</span>
+        </div>
+        <mat-progress-bar mode="determinate" [value]="sub.usagePercent" />
+      </a>
+    }
     <div class="user-card" [class.compact]="isCollapsed">
       <div class="user-avatar">س.م</div>
       @if (!isCollapsed) {

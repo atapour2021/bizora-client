@@ -97,6 +97,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
+        path: 'plans',
+        loadComponent: () => import('./features/plans/plans.page').then((m) => m.PlansPage),
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full',

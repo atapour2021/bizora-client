@@ -1,6 +1,8 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
+import { SubscriptionService } from '../../core/services/subscription.service';
 
 export interface PendingAssistantAction {
   type: 'create_draft_quotation' | 'create_draft_order';
@@ -39,6 +41,7 @@ const SESSIONS_KEY = 'bizora-chat-sessions-v1';
 @Injectable({ providedIn: 'root' })
 export class AssistantService {
   private readonly authService = inject(AuthService);
+  private readonly subService = inject(SubscriptionService);
   private abortController: AbortController | null = null;
 
   readonly sessions = signal<ChatSession[]>(this.loadSessions());
@@ -147,8 +150,8 @@ export class AssistantService {
     this.abortController = new AbortController();
 
     try {
-      const token = this.authService.getAccessToken();
-      const response = await fetch(`${environment.apiUrl}/assistant/stream`, {
+      let token = this.authService.getAccessToken();
+      let response = await fetch(`${environment.apiUrl}/assistant/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -157,6 +160,20 @@ export class AssistantService {
         body: JSON.stringify({ message: trimmed, history: historyPayload }),
         signal: this.abortController.signal,
       });
+
+      if (response.status === 401 && this.authService.getRefreshToken()) {
+        const refreshed = await firstValueFrom(this.authService.refresh());
+        token = refreshed.accessToken;
+        response = await fetch(`${environment.apiUrl}/assistant/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message: trimmed, history: historyPayload }),
+          signal: this.abortController.signal,
+        });
+      }
 
       if (!response.ok || !response.body) {
         throw new Error(`HTTP ${response.status}`);
@@ -214,6 +231,7 @@ export class AssistantService {
     } finally {
       this.isStreaming.set(false);
       this.abortController = null;
+      this.subService.loadMySubscription();
     }
   }
 

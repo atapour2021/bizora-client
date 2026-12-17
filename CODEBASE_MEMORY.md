@@ -38,8 +38,10 @@
     - `/inventory` → `InventoryPage`
     - `/quotations` → `QuotationsListPage`, `/quotations/new` → `QuotationFormPage`, `/quotations/:id` → `QuotationDetailPage`
     - `/invoices` → `InvoicesPage`
+    - `/accounting` → `AccountingPage`
     - `/analytics` → `AnalyticsPage`
     - `/content-studio` → `ContentStudioPage`
+    - `/plans` → `PlansPage`
     - `/settings` → `SettingsPage`
     - `''` & `'**'` → redirect to `/dashboard`
 
@@ -62,7 +64,9 @@
 ### Services (`src/app/core/services/`)
 - `ThemeService` (`theme.service.ts`): Signal `isDark`, `toggleTheme()`, persists `bizora-theme` in `localStorage`, toggles `body.dark-theme`.
 - `LayoutService` (`layout.service.ts`): Breakpoint signals `isMobile` (`<768px`), `isTablet` (`768px–1024px`), `sidebarCollapsed`, `pageTitle`, `breadcrumb`.
-- `BizoraDataService` (`bizora-data.service.ts`): Signal-based mock store persisted in `localStorage` (`bizora-app-state-v1`) with CRUD and business helpers for orders, customers, products, warehouses/stock, quotations, and invoices.
+- `BizoraDataService` (`bizora-data.service.ts`): Signal-based API store for orders, customers, products, warehouses/stock, quotations, and invoices.
+- `SubscriptionService` (`subscription.service.ts`): Signal-based subscription plans, per-user AI token quota, customer wallet (`myWallet`, `chargeWallet`), and admin usage/wallet management (`adminWallets`, `adminAdjustWallet`).
+- `LoadingService` (`loading.service.ts`): Global HTTP `GET` (`isFetching`) and mutation (`isMutating`) tracking.
 
 ---
 

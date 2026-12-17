@@ -89,7 +89,7 @@ interface BundleResponse {
 
           @if (selectedProduct(); as prod) {
             <div class="selected-product-card">
-              <img [src]="prod.imageUrl || 'assets/icon/favicon.png'" alt="" class="sp-thumb" />
+              <img [src]="prod.imageUrl || 'assets/icon/favicon.png'" (error)="onImgError($event)" alt="" class="sp-thumb" />
               <div class="sp-info">
                 <strong>{{ prod.name }}</strong>
                 <span>{{ prod.category }} • {{ prod.sellingPrice | toman }}</span>
@@ -351,6 +351,10 @@ export class ContentStudioPage implements OnInit {
     this.http.delete(`${environment.apiUrl}/content-studio/${id}`).subscribe({
       next: () => this.history.update((list) => list.filter((i) => i.id !== id)),
     });
+  }
+
+  onImgError(event: Event): void {
+    (event.target as HTMLImageElement).src = 'assets/icon/favicon.png';
   }
 
   copy(text: string): void {

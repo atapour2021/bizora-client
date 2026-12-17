@@ -54,6 +54,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'system',
     label: 'سیستم',
     items: [
+      { id: 'plans', label: 'پلن‌ها و اشتراک', route: '/plans', icon: 'workspace_premium' },
       { id: 'settings', label: 'تنظیمات', route: '/settings', icon: 'settings' },
     ],
   },

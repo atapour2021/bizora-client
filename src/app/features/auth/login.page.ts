@@ -8,7 +8,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { LoadingService } from '../../core/services/loading.service';
+import { SubscriptionService } from '../../core/services/subscription.service';
 import { ActionSpinnerComponent } from '../../shared/components/action-spinner/action-spinner.component';
 import { AuthShellComponent } from './auth-shell.component';
 
@@ -86,13 +88,15 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly authService = inject(AuthService);
+  private readonly dataService = inject(BizoraDataService);
+  private readonly subService = inject(SubscriptionService);
   readonly loadingService = inject(LoadingService);
 
   readonly hidePassword = signal(true);
 
   readonly form = this.fb.nonNullable.group({
-    identifier: ['sara@bizora.ai', Validators.required],
-    password: ['123456', [Validators.required, Validators.minLength(6)]],
+    identifier: ['', Validators.required],
+    password: ['', [Validators.required, Validators.minLength(6)]],
     rememberMe: [true],
   });
 
@@ -101,6 +105,9 @@ export class LoginPage {
     const { identifier, password } = this.form.getRawValue();
     this.authService.login(identifier, password).subscribe({
       next: () => {
+        this.dataService.refreshAll();
+        this.subService.loadMySubscription();
+        this.subService.loadMyWallet();
         this.snackBar.open('خوش آمدید! در حال ورود به داشبورد...', 'بستن', { duration: 2500 });
         this.router.navigate(['/dashboard']);
       },

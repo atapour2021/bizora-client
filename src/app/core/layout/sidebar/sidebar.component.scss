@@ -153,6 +153,27 @@
 .sidebar-footer {
   padding: 12px;
   border-top: 1px solid var(--bizora-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-credit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--bizora-radius-sm);
+  background: var(--bizora-primary-soft);
+  text-decoration: none;
+  color: var(--bizora-text-primary);
+}
+
+.credit-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .user-card {
