@@ -139,22 +139,27 @@ export class OrderFormPage implements OnInit {
     const product = this.data.products().find((p) => p.id === val.productId);
     if (!customer || !product) return;
 
-    const total = this.calculatedTotal();
+    const todayFa = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
     if (this.isEdit() && this.id()) {
       this.data.updateOrder(this.id()!, {
         customerId: customer.id,
         customerName: customer.name,
         channel: val.channel,
+        items: [{ productId: product.id, productName: product.name, quantity: val.quantity, unitPrice: product.sellingPrice, discount: val.discount }],
         discount: val.discount,
         shipping: val.shipping,
-        totalAmount: total,
       });
       this.snackBar.open('سفارش ویرایش شد.', 'بستن', { duration: 2500 });
     } else {
       this.data.addOrder({
         customerId: customer.id,
         customerName: customer.name,
-        date: '۱۴۰۵/۰۹/۲۵',
+        date: todayFa,
         channel: val.channel,
         orderStatus: 'pending_confirmation',
         paymentStatus: 'unpaid',
@@ -162,7 +167,7 @@ export class OrderFormPage implements OnInit {
         discount: val.discount,
         tax: 0,
         shipping: val.shipping,
-        totalAmount: total,
+        totalAmount: this.calculatedTotal(),
       });
       this.snackBar.open('سفارش جدید ثبت شد.', 'بستن', { duration: 2500 });
     }

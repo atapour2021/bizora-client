@@ -102,8 +102,8 @@ export class LoginPage {
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    const { identifier, password } = this.form.getRawValue();
-    this.authService.login(identifier, password).subscribe({
+    const { identifier, password, rememberMe } = this.form.getRawValue();
+    this.authService.login(identifier, password, rememberMe).subscribe({
       next: () => {
         this.dataService.refreshAll();
         this.subService.loadMySubscription();

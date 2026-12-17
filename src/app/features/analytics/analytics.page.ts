@@ -20,6 +20,8 @@ interface AnalyticsSummaryDto {
   avgOrderValue: number;
   categoryShare: Array<{ name: string; y: number }>;
   topProducts: Array<{ name: string; salesCount: number }>;
+  monthlySeries: Array<{ label: string; revenue: number; profit: number; orders: number }>;
+  channelShare: Array<{ channel: string; label: string; revenue: number; count: number; percent: number }>;
 }
 
 @Component({
@@ -62,10 +64,10 @@ interface AnalyticsSummaryDto {
     </div>
 
     <div class="kpi-row">
-      <app-kpi-card label="درآمد کل" [value]="summary().revenue | toman" icon="payments" [changePercent]="18" />
-      <app-kpi-card label="سود خالص" [value]="summary().netProfit | toman" icon="savings" [changePercent]="21.7" />
-      <app-kpi-card label="حاشیه سود" [value]="summary().profitMargin + '٪'" icon="percent" [changePercent]="2.4" />
-      <app-kpi-card label="میانگین ارزش سفارش" [value]="summary().avgOrderValue | toman" icon="shopping_bag" [changePercent]="5.1" />
+      <app-kpi-card label="درآمد کل" [value]="summary().revenue | toman" icon="payments" />
+      <app-kpi-card label="سود خالص" [value]="summary().netProfit | toman" icon="savings" />
+      <app-kpi-card label="حاشیه سود" [value]="summary().profitMargin + '٪'" icon="percent" />
+      <app-kpi-card label="میانگین ارزش سفارش" [value]="summary().avgOrderValue | toman" icon="shopping_bag" />
     </div>
 
     <div class="charts-grid">
@@ -92,10 +94,12 @@ export class AnalyticsPage implements OnInit {
   readonly summary = signal<AnalyticsSummaryDto>({
     revenue: 0,
     netProfit: 0,
-    profitMargin: 18,
+    profitMargin: 0,
     avgOrderValue: 0,
     categoryShare: [],
     topProducts: [],
+    monthlySeries: [],
+    channelShare: [],
   });
 
   constructor() {
@@ -117,51 +121,68 @@ export class AnalyticsPage implements OnInit {
       });
   }
 
-  readonly revenueChart = computed<Highcharts.Options>(() => ({
-    chart: { type: 'areaspline' },
-    xAxis: { categories: ['تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر'] },
-    series: [
-      { name: 'درآمد واقعی', type: 'areaspline', color: '#5b4df7', fillOpacity: 0.12, data: [240, 275, 290, 310, 295, 342] },
-      { name: 'پیش‌بینی AI', type: 'spline', color: '#10b981', dashStyle: 'ShortDash', data: [235, 270, 295, 305, 315, 360] },
-    ],
-  }));
+  readonly revenueChart = computed<Highcharts.Options>(() => {
+    const series = this.summary().monthlySeries ?? [];
+    return {
+      chart: { type: 'areaspline' },
+      xAxis: { categories: series.map((s) => s.label) },
+      series: [
+        {
+          name: 'درآمد واقعی (میلیون تومان)',
+          type: 'areaspline',
+          color: '#5b4df7',
+          fillOpacity: 0.12,
+          data: series.map((s) => Math.round(s.revenue / 1_000_000)),
+        },
+      ],
+    };
+  });
 
-  readonly profitChart = computed<Highcharts.Options>(() => ({
-    chart: { type: 'column' },
-    xAxis: { categories: ['تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر'] },
-    series: [{ name: 'سود خالص (میلیون تومان)', type: 'column', color: '#10b981', data: [42, 48, 51, 55, 52, 59] }],
-  }));
+  readonly profitChart = computed<Highcharts.Options>(() => {
+    const series = this.summary().monthlySeries ?? [];
+    return {
+      chart: { type: 'column' },
+      xAxis: { categories: series.map((s) => s.label) },
+      series: [
+        {
+          name: 'سود خالص (میلیون تومان)',
+          type: 'column',
+          color: '#10b981',
+          data: series.map((s) => Math.round(s.profit / 1_000_000)),
+        },
+      ],
+    };
+  });
 
-  readonly ordersChart = computed<Highcharts.Options>(() => ({
-    chart: { type: 'line' },
-    xAxis: { categories: ['تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر'] },
-    series: [
-      { name: 'سفارش‌ها', type: 'line', color: '#5b4df7', data: [320, 360, 410, 440, 452, 528] },
-      { name: 'مشتریان جدید', type: 'line', color: '#f59e0b', data: [45, 52, 60, 68, 74, 87] },
-    ],
-  }));
+  readonly ordersChart = computed<Highcharts.Options>(() => {
+    const series = this.summary().monthlySeries ?? [];
+    return {
+      chart: { type: 'line' },
+      xAxis: { categories: series.map((s) => s.label) },
+      series: [{ name: 'سفارش‌ها', type: 'line', color: '#5b4df7', data: series.map((s) => s.orders) }],
+    };
+  });
 
   readonly categoryChart = computed<Highcharts.Options>(() => ({
     chart: { type: 'pie' },
-    series: [{
-      name: 'سهم درآمد',
-      type: 'pie',
-      innerSize: '55%',
-      data: this.summary().categoryShare.length > 0
-        ? this.summary().categoryShare
-        : [
-            { name: 'لپ‌تاپ و کامپیوتر', y: 52 },
-            { name: 'لوازم جانبی', y: 28 },
-            { name: 'گجت پوشیدنی', y: 20 },
-          ],
-    }],
+    series: [
+      {
+        name: 'سهم درآمد',
+        type: 'pie',
+        innerSize: '55%',
+        data: this.summary().categoryShare,
+      },
+    ],
   }));
 
-  readonly channelsChart = computed<Highcharts.Options>(() => ({
-    chart: { type: 'bar' },
-    xAxis: { categories: ['وب‌سایت', 'اینستاگرام', 'دستیار هوشمند', 'حضوری', 'تلفنی'] },
-    series: [{ name: 'فروش (٪)', type: 'bar', color: '#5b4df7', data: [42, 31, 14, 8, 5] }],
-  }));
+  readonly channelsChart = computed<Highcharts.Options>(() => {
+    const channels = this.summary().channelShare ?? [];
+    return {
+      chart: { type: 'bar' },
+      xAxis: { categories: channels.map((c) => c.label) },
+      series: [{ name: 'فروش (٪)', type: 'bar', color: '#5b4df7', data: channels.map((c) => c.percent) }],
+    };
+  });
 
   readonly topProductsChart = computed<Highcharts.Options>(() => {
     const top = this.summary().topProducts;

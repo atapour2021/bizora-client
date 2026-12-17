@@ -1,6 +1,6 @@
 <app-page-header
-  title="سلام سارا، روز بخیر"
-  subtitle="خلاصه عملکرد کسب‌وکار تا ۲۵ آذر ۱۴۰۵"
+  [title]="greetingTitle()"
+  [subtitle]="greetingSubtitle()"
   [breadcrumb]="['بیزورا', 'نمای کلی', 'داشبورد']"
 >
   <button mat-stroked-button routerLink="/analytics">
@@ -18,36 +18,26 @@
     label="مجموع فروش"
     [value]="data.totalSales() | toman"
     icon="account_balance_wallet"
-    [changePercent]="18"
-    comparison="ماه قبل: ۲.۹ میلیارد"
   />
   <app-kpi-card
     label="تعداد سفارش‌ها"
     [value]="data.totalOrdersCount() + ' سفارش'"
     icon="shopping_cart"
-    [changePercent]="16.8"
-    comparison="ماه قبل: ۴۵۲"
   />
   <app-kpi-card
     label="سود خالص"
-    [value]="589000000 | toman"
+    [value]="data.netProfit() | toman"
     icon="savings"
-    [changePercent]="21.7"
-    comparison="ماه قبل: ۴۸۴ میلیون"
   />
   <app-kpi-card
-    label="مشتریان جدید"
+    label="مشتریان"
     [value]="data.customers().length + ' نفر'"
     icon="person_add"
-    [changePercent]="17.6"
-    comparison="ماه قبل: ۷۴"
   />
   <app-kpi-card
     label="ارزش موجودی انبار"
     [value]="data.inventoryValue() | toman"
     icon="inventory_2"
-    [changePercent]="-4.2"
-    comparison="ماه قبل: ۷.۷ میلیارد"
   />
 </section>
 

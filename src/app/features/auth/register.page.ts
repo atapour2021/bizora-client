@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { BizoraDataService } from '../../core/services/bizora-data.service';
+import { SubscriptionService } from '../../core/services/subscription.service';
 import { AuthShellComponent } from './auth-shell.component';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -89,6 +91,8 @@ export class RegisterPage {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly authService = inject(AuthService);
+  private readonly dataService = inject(BizoraDataService);
+  private readonly subService = inject(SubscriptionService);
 
   readonly hidePassword = signal(true);
 
@@ -108,6 +112,9 @@ export class RegisterPage {
     const { fullName, businessName, email, password } = this.form.getRawValue();
     this.authService.register({ fullName, businessName, email, password }).subscribe({
       next: () => {
+        this.dataService.refreshAll();
+        this.subService.loadMySubscription();
+        this.subService.loadMyWallet();
         this.snackBar.open('حساب کاربری با موفقیت ایجاد شد!', 'بستن', { duration: 2500 });
         this.router.navigate(['/dashboard']);
       },

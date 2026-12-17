@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -126,7 +128,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
           <td mat-cell *matCellDef="let q">
             <button mat-icon-button (click)="convert(q.id)" title="تبدیل به سفارش"><mat-icon>shopping_cart_checkout</mat-icon></button>
             <button mat-icon-button (click)="data.duplicateQuotation(q.id)" title="کپی"><mat-icon>content_copy</mat-icon></button>
-            <button mat-icon-button color="warn" (click)="data.deleteQuotation(q.id)" title="حذف"><mat-icon>delete</mat-icon></button>
+            <button mat-icon-button color="warn" (click)="remove(q.id)" title="حذف"><mat-icon>delete</mat-icon></button>
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
@@ -143,6 +145,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
 })
 export class QuotationsListPage {
   readonly data = inject(BizoraDataService);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -163,9 +166,25 @@ export class QuotationsListPage {
   });
 
   convert(id: string): void {
-    this.data.convertQuotationToOrder(id);
-    this.snackBar.open('درخواست تبدیل پیش‌فاکتور به سفارش ثبت شد.', 'مشاهده سفارش‌ها', { duration: 3000 })
-      .onAction()
-      .subscribe(() => this.router.navigate(['/orders']));
+    if (!confirm('آیا از تبدیل این پیش‌فاکتور به سفارش مطمئن هستید؟')) return;
+    this.http.post(`${environment.apiUrl}/quotations/${id}/convert`, {}).subscribe({
+      next: () => {
+        this.data.refreshAll();
+        this.snackBar
+          .open('پیش‌فاکتور با موفقیت به سفارش تبدیل شد.', 'مشاهده سفارش‌ها', { duration: 3000 })
+          .onAction()
+          .subscribe(() => this.router.navigate(['/orders']));
+      },
+    });
+  }
+
+  remove(id: string): void {
+    if (!confirm('آیا از حذف این پیش‌فاکتور مطمئن هستید؟')) return;
+    this.http.delete(`${environment.apiUrl}/quotations/${id}`).subscribe({
+      next: () => {
+        this.data.refreshAll();
+        this.snackBar.open('پیش‌فاکتور حذف شد.', 'بستن', { duration: 2500 });
+      },
+    });
   }
 }

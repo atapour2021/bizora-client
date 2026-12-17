@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { TomanPipe } from '../../shared/pipes/toman.pipe';
@@ -90,6 +92,7 @@ import { TomanPipe } from '../../shared/pipes/toman.pipe';
 })
 export class QuotationFormPage {
   readonly data = inject(BizoraDataService);
+  private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
@@ -107,18 +110,39 @@ export class QuotationFormPage {
   });
 
   generateWithAi(): void {
+    const prompt = this.aiPrompt().trim();
+    if (!prompt) {
+      this.snackBar.open('لطفاً توضیح پیش‌فاکتور را وارد کنید.', 'بستن', { duration: 2500 });
+      return;
+    }
     this.aiLoading.set(true);
-    setTimeout(() => {
-      this.form.patchValue({
-        customerId: this.data.customers()[0]?.id ?? '',
-        productId: this.data.products()[0]?.id ?? '',
-        quantity: 10,
-        discountPercent: 5,
-        taxPercent: 10,
+    this.http
+      .post<{
+        customerId: string;
+        productId: string;
+        quantity: number;
+        discountPercent: number;
+        taxPercent: number;
+        note?: string;
+      }>(`${environment.apiUrl}/quotations/ai-draft`, { prompt })
+      .subscribe({
+        next: (res) => {
+          this.form.patchValue({
+            customerId: res.customerId,
+            productId: res.productId,
+            quantity: res.quantity,
+            discountPercent: res.discountPercent,
+            taxPercent: res.taxPercent,
+          });
+          this.aiLoading.set(false);
+          this.snackBar.open(res.note ? `پیش‌نویس اعمال شد (${res.note})` : 'پیش‌نویس هوشمند اعمال شد.', 'بستن', {
+            duration: 3500,
+          });
+        },
+        error: () => {
+          this.aiLoading.set(false);
+        },
       });
-      this.aiLoading.set(false);
-      this.snackBar.open('پیش‌نویس هوشمند اعمال شد.', 'بستن', { duration: 2500 });
-    }, 600);
   }
 
   finalTotal(): number {
@@ -137,11 +161,19 @@ export class QuotationFormPage {
     const product = this.data.products().find((p) => p.id === val.productId);
     if (!customer || !product) return;
 
+    const now = new Date();
+    const exp = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+    const fmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+
     this.data.addQuotation({
       customerId: customer.id,
       customerName: customer.name,
-      issueDate: '۱۴۰۵/۰۹/۲۵',
-      expiryDate: '۱۴۰۵/۱۰/۰۵',
+      issueDate: fmt.format(now),
+      expiryDate: fmt.format(exp),
       status: 'pending',
       items: [{ productId: product.id, productName: product.name, quantity: val.quantity, unitPrice: product.sellingPrice, discountPercent: val.discountPercent }],
       taxPercent: val.taxPercent,

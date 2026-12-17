@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { environment } from '../../../environments/environment';
 import { BizoraDataService } from '../../core/services/bizora-data.service';
 import { LayoutService } from '../../core/services/layout.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -94,7 +96,13 @@ import { AssistantService, PendingAssistantAction } from './assistant.service';
               }
               @if (m.pendingAction; as act) {
                 <div class="action-confirm-box">
-                  <button mat-flat-button color="primary" type="button" (click)="confirmAction(act)">
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    [disabled]="confirming()"
+                    (click)="confirmAction(act, m)"
+                  >
                     <mat-icon>check</mat-icon>
                     تایید و {{ act.label }}
                   </button>
@@ -166,11 +174,13 @@ import { AssistantService, PendingAssistantAction } from './assistant.service';
 export class AssistantPage {
   readonly assistant = inject(AssistantService);
   readonly layoutService = inject(LayoutService);
+  private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly data = inject(BizoraDataService);
 
   readonly draft = signal('');
   readonly showSessions = signal(false);
+  readonly confirming = signal(false);
 
   readonly suggestedPrompts = [
     'فروش این ماه چقدر بوده؟',
@@ -197,37 +207,62 @@ export class AssistantPage {
     await this.assistant.sendMessageStream(text);
   }
 
-  confirmAction(action: PendingAssistantAction): void {
+  confirmAction(action: PendingAssistantAction, message: { pendingAction?: PendingAssistantAction }): void {
+    if (this.confirming()) return;
+    this.confirming.set(true);
     const p = action.payload;
-    if (action.type === 'create_draft_quotation') {
-      this.data.addQuotation({
-        customerId: p.customerId,
-        customerName: p.customerName,
-        issueDate: 'امروز',
-        expiryDate: '۱۰ روز آینده',
-        status: 'pending',
-        items: [{ productId: p.productId, productName: p.productName, quantity: p.quantity, unitPrice: p.unitPrice, discountPercent: p.discountPercent }],
-        taxPercent: 10,
-        shippingCost: 0,
-        totalAmount: Math.round(p.quantity * p.unitPrice * (1 - p.discountPercent / 100) * 1.1),
-      });
-      this.snackBar.open('پیش‌فاکتور با تایید شما ثبت شد.', 'بستن', { duration: 2500 });
-    } else {
-      this.data.addOrder({
-        customerId: p.customerId,
-        customerName: p.customerName,
-        date: 'امروز',
-        channel: 'ai_assistant',
-        orderStatus: 'pending_confirmation',
-        paymentStatus: 'unpaid',
-        items: [{ productId: p.productId, productName: p.productName, quantity: p.quantity, unitPrice: p.unitPrice, discount: 0 }],
-        discount: 0,
-        tax: 0,
-        shipping: 0,
-        totalAmount: p.quantity * p.unitPrice,
-      });
-      this.snackBar.open('سفارش با تایید شما ثبت شد.', 'بستن', { duration: 2500 });
-    }
+    const req$ =
+      action.type === 'create_draft_quotation'
+        ? this.http.post(`${environment.apiUrl}/quotations`, {
+            customerId: p.customerId,
+            customerName: p.customerName,
+            items: [
+              {
+                productId: p.productId,
+                productName: p.productName,
+                quantity: p.quantity,
+                unitPrice: p.unitPrice,
+                discountPercent: p.discountPercent,
+              },
+            ],
+            taxPercent: 10,
+            shippingCost: 0,
+          })
+        : this.http.post(`${environment.apiUrl}/orders`, {
+            customerId: p.customerId,
+            customerName: p.customerName,
+            channel: 'ai_assistant',
+            items: [
+              {
+                productId: p.productId,
+                productName: p.productName,
+                quantity: p.quantity,
+                unitPrice: p.unitPrice,
+                discount: 0,
+              },
+            ],
+            discount: 0,
+            taxPercent: 10,
+            shipping: 0,
+          });
+
+    req$.subscribe({
+      next: () => {
+        message.pendingAction = undefined;
+        this.confirming.set(false);
+        this.data.refreshAll();
+        this.snackBar.open(
+          action.type === 'create_draft_quotation'
+            ? 'پیش‌فاکتور با تایید شما ثبت شد.'
+            : 'سفارش با تایید شما ثبت شد.',
+          'بستن',
+          { duration: 2500 },
+        );
+      },
+      error: () => {
+        this.confirming.set(false);
+      },
+    });
   }
 
   copyText(text: string): void {

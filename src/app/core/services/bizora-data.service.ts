@@ -18,6 +18,8 @@ import {
 interface DashboardSummaryResponse {
   insights: AiInsight[];
   salesSeries?: Array<{ label: string; amount: number }>;
+  netProfit?: number;
+  profitMargin?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,6 +39,8 @@ export class BizoraDataService {
   readonly invoices = signal<Invoice[]>([]);
   readonly insights = signal<AiInsight[]>([]);
   readonly salesSeries = signal<Array<{ label: string; amount: number }>>([]);
+  readonly netProfit = signal<number>(0);
+  readonly profitMargin = signal<number>(0);
 
   readonly totalSales = computed(() =>
     this.orders()
@@ -83,6 +87,8 @@ export class BizoraDataService {
         this.invoices.set(res.invoices);
         this.insights.set(res.dashboard.insights ?? []);
         this.salesSeries.set(res.dashboard.salesSeries ?? []);
+        this.netProfit.set(res.dashboard.netProfit ?? 0);
+        this.profitMargin.set(res.dashboard.profitMargin ?? 0);
         this.loading.set(false);
       },
       error: () => {

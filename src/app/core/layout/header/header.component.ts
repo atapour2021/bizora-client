@@ -52,8 +52,8 @@ export class HeaderComponent implements OnInit {
 
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
 
-  readonly userDisplayName = computed(() => this.authService.currentUser()?.fullName ?? 'سارا محمدی');
-  readonly userEmail = computed(() => this.authService.currentUser()?.email ?? 'sara@bizora.ai');
+  readonly userDisplayName = computed(() => this.authService.currentUser()?.fullName ?? 'کاربر بیزورا');
+  readonly userEmail = computed(() => this.authService.currentUser()?.email ?? '');
   readonly userInitials = computed(() => {
     const parts = this.userDisplayName().trim().split(/\s+/);
     if (parts.length >= 2) return `${parts[0][0]}.${parts[1][0]}`;
